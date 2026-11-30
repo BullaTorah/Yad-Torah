@@ -17,6 +17,18 @@
     var hf = localStorage.getItem("bulla-hebrew-font");
     if (hf) document.documentElement.setAttribute("data-hebrew-font", hf);
   } catch (e) {}
+  // Saved reading position? Keep the page blank (no home flash) until it is restored.
+  try {
+    var rp = JSON.parse(localStorage.getItem("yad-torah:reading-position") || "null");
+    if (rp && rp.v === 1 && rp.parashaTitle && rp.verseRef &&
+        Date.now() - rp.savedAt < 12 * 60 * 60 * 1000) {
+      document.documentElement.classList.add("is-resuming");
+      // Safety net: never leave the page hidden if startup stalls
+      setTimeout(function () {
+        document.documentElement.classList.remove("is-resuming");
+      }, 10000);
+    }
+  } catch (e) {}
 </script>
 </head>
 

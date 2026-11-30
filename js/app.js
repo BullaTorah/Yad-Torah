@@ -19,7 +19,8 @@ import {
 import {
   initAuth,
   onAuthStateChange,
-  isLoggedIn
+  isLoggedIn,
+  getUser
 } from "./core/auth.js";
 import {
   getUserDifficulty,
@@ -43,6 +44,11 @@ import {
   clearReadingMapCache,
   recordReadingOpen
 } from "./core/reading-map.js";
+import {
+  saveReadingPosition,
+  loadReadingPosition,
+  clearReadingPosition
+} from "./core/reading-position.js";
 import { getTahotRankedFrequency } from "./core/lookup-tahot.js";
 import {
   loadDailyVocabPractice,
@@ -97,7 +103,8 @@ import {
   refreshHomeOverlay,
   showHomeOverlay,
   scheduleDifficultyProgressEntrance,
-  startReadingFromHome
+  startReadingFromHome,
+  dismissHomeImmediately
 } from "./ui/home.js";
 import {
   initReadingFeedback,
@@ -221,6 +228,136 @@ async function openAliyahFromProgress({
 function clearCustomParasha() {
   customParashaAliyot = null;
   customParashaTitle = null;
+}
+
+// ---------------------------------------------------------------------------
+// Remember reading position (survives tab discard / reload)
+// ---------------------------------------------------------------------------
+
+let startupDone = false;
+let resumeInProgress = false;
+let positionSaveTimer = null;
+let lastAuthUserId = null;
+
+function nextFrames() {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+}
+
+/** Bottom edge of the pinned header stack (0 if none). */
+function getReadingStickyBottom() {
+  const sticky = document.getElementById("difficultySticky");
+  if (!sticky) return 0;
+  return Math.max(0, sticky.getBoundingClientRect().bottom);
+}
+
+function getTopVisibleVerseRef() {
+  const verses = document.querySelectorAll("#content .verse[data-verse-ref]");
+  const edge = getReadingStickyBottom() + 4;
+  for (const el of verses) {
+    if (el.getBoundingClientRect().bottom > edge) {
+      return el.dataset.verseRef || "";
+    }
+  }
+  return "";
+}
+
+function persistReadingPosition() {
+  if (resumeInProgress || !startupDone) return;
+  if (isHomeOpen() || !readingReady || !fullVerses.length) return;
+
+  const verseRef = getTopVisibleVerseRef() || fullVerses[0]?.ref || "";
+  if (!verseRef || !currentParshaTitle) return;
+
+  saveReadingPosition({
+    parashaTitle: currentParshaTitle,
+    aliyahNumber: currentAliyahNumber,
+    mode: readingMode,
+    verseRef,
+    customAliyot: customParashaAliyot,
+    customTitle: customParashaTitle
+  });
+}
+
+function schedulePersistReadingPosition() {
+  if (positionSaveTimer) return;
+  positionSaveTimer = window.setTimeout(() => {
+    positionSaveTimer = null;
+    persistReadingPosition();
+  }, 300);
+}
+
+function initReadingPositionTracking() {
+  window.addEventListener("scroll", schedulePersistReadingPosition, {
+    passive: true
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") persistReadingPosition();
+  });
+  window.addEventListener("pagehide", persistReadingPosition);
+}
+
+function scrollToVerseRef(verseRef) {
+  if (!verseRef) return;
+  const el = Array.from(
+    document.querySelectorAll("#content .verse[data-verse-ref]")
+  ).find((v) => v.dataset.verseRef === verseRef);
+  if (!el) return;
+
+  const root = document.documentElement;
+  const prevBehavior = root.style.scrollBehavior;
+  root.style.scrollBehavior = "auto";
+
+  window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8));
+  // Header is pinned now — nudge so the verse sits just below it
+  const delta = el.getBoundingClientRect().top - (getReadingStickyBottom() + 8);
+  if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+
+  root.style.scrollBehavior = prevBehavior;
+}
+
+/** Applies saved portion state before the first loadReading(). */
+function applyResumeState(resume) {
+  readingMode = resume.mode === "three" ? "three" : "aliyah";
+  sessionAliyahOverride = Math.min(
+    7,
+    Math.max(1, Number(resume.aliyahNumber) || 1)
+  );
+  if (resume.customAliyot?.length) {
+    customParashaAliyot = resume.customAliyot.slice(0, 7);
+    customParashaTitle = resume.customTitle || resume.parashaTitle;
+  }
+}
+
+/** After the reading has loaded: drop home and scroll back to the saved verse. */
+async function finishResume(resume) {
+  const samePortion =
+    readingReady && currentParshaTitle === resume.parashaTitle;
+
+  if (!samePortion) {
+    // New week / failed load — fall back to the normal home flow
+    clearReadingPosition();
+    const hadOverrides = Boolean(customParashaAliyot) || sessionAliyahOverride !== null;
+    clearCustomParasha();
+    sessionAliyahOverride = null;
+    readingMode = "aliyah";
+    if (hadOverrides) await loadReading();
+    return;
+  }
+
+  resumeInProgress = true;
+  try {
+    dismissHomeImmediately();
+    scheduleDifficultyProgressEntrance({ delayMs: 0 });
+    await nextFrames();
+    scrollToVerseRef(resume.verseRef);
+    // Second pass once fonts / layout settle
+    await nextFrames();
+    scrollToVerseRef(resume.verseRef);
+  } finally {
+    resumeInProgress = false;
+  }
 }
 
 async function openPracticeFromHome() {
@@ -567,6 +704,15 @@ async function handleAuthChange(session) {
 async function bootstrap() {
   clearLegacyAliyahOverride();
 
+  // We restore scroll ourselves once the reading has rendered
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+  }
+
+  // Read before initHomeOverlay (it paints home, which would otherwise clear this)
+  const resume = loadReadingPosition();
+  if (resume) applyResumeState(resume);
+
   if (new URLSearchParams(window.location.search).get("preview") === "mobile") {
     document.documentElement.classList.add("mobile-preview");
   }
@@ -634,6 +780,9 @@ async function bootstrap() {
     openReadingMap: () => showReadingMapOverlay(),
     isReadingReady: () => readingReady,
     onShowHome: () => {
+      // Ignore the initial home paint during startup (resume may be pending)
+      if (!startupDone) return;
+      clearReadingPosition();
       const hadCustom = Boolean(customParashaAliyot);
       clearCustomParasha();
       sessionAliyahOverride = null;
@@ -693,10 +842,19 @@ async function bootstrap() {
     onWordsCredited: () => refreshHomeOverlay()
   });
 
+  lastAuthUserId = getUser()?.id ?? null;
+
   onAuthStateChange((session, event) => {
     if (event && event !== "SIGNED_IN" && event !== "SIGNED_OUT") {
       return;
     }
+    // Returning to the tab re-fires SIGNED_IN for the same user — don't
+    // rebuild the reading (that scrolled everyone back to the top).
+    const nextUserId = session?.user?.id ?? null;
+    if (event === "SIGNED_IN" && nextUserId && nextUserId === lastAuthUserId) {
+      return;
+    }
+    lastAuthUserId = nextUserId;
     if (event === "SIGNED_OUT") {
       hideDailyVocabOverlay();
       hidePracticeStoryOverlay();
@@ -751,7 +909,18 @@ async function bootstrap() {
     showPopup({ word: word.dataset.word, senses }, word);
   });
 
-  loadReading();
+  await loadReading();
+  if (resume) {
+    try {
+      await finishResume(resume);
+    } catch (err) {
+      console.warn("Could not restore reading position:", err);
+    }
+  }
+
+  startupDone = true;
+  document.documentElement.classList.remove("is-resuming");
+  initReadingPositionTracking();
 }
 
 bootstrap();

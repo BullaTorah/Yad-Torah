@@ -345,6 +345,7 @@ export function render(title, verses, { animate = false, animateDelay = 0 } = {}
   globalVerses.forEach((v, verseIndex) => {
     const verse = document.createElement("div");
     verse.className = "verse";
+    if (v.ref) verse.dataset.verseRef = v.ref;
 
     const he = document.createElement("div");
     he.className = "hebrew";

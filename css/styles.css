@@ -107,12 +107,13 @@ html[data-theme="electric-indigo"] {
 /* Hebrew reading faces — toggle via html[data-hebrew-font] */
 :root,
 html[data-hebrew-font="classic"] {
-  --hebrew-font: "Suez One", serif;
+  /* Suez One has no U+05C4 (upper dot) glyph; DavidCLM supplies it so marks match */
+  --hebrew-font: "Suez One", "David CLM", serif;
   --hebrew-font-weight: 400;
 }
 
 html[data-hebrew-font="modern"] {
-  --hebrew-font: Arial, Helvetica, sans-serif;
+  --hebrew-font: Arial, Helvetica, "David CLM", sans-serif;
   --hebrew-font-weight: 700;
 }
 
@@ -3070,6 +3071,15 @@ html[data-theme="night-study"] button.reading-map-cell:focus-visible {
     margin-top: max(48px, env(safe-area-inset-top));
     padding: 28px 24px 24px;
   }
+}
+
+/* Resuming a saved reading position: stay blank until restored (no home flash) */
+html.is-resuming {
+  background: var(--page-bg);
+}
+
+html.is-resuming body {
+  visibility: hidden;
 }
 
 /* Home overlay — sits above reader while aliyah loads underneath */

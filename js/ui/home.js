@@ -484,6 +484,18 @@ export function startReadingFromHome(mode = "three") {
   return reveal(mode);
 }
 
+/** Hide home with no animation (used when resuming a saved reading position). */
+export function dismissHomeImmediately() {
+  const { overlay } = els();
+  document.body.classList.remove("home-open");
+  document.body.classList.add("home-dismissed");
+  if (overlay) {
+    overlay.hidden = true;
+    overlay.classList.remove("is-dismissing");
+  }
+  void refreshHomeChrome();
+}
+
 export function initHomeOverlay(handlers) {
   api = handlers;
   const {
