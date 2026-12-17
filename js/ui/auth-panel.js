@@ -14,8 +14,10 @@ import { getProfileFirstName, loadUserProfile, saveProfileFirstName, clearProfil
 let authConfigured = false;
 let onOpenWordBank = null;
 let onOpenReadingMap = null;
+let onConfirmWelcomeStart = null;
 let authMode = "signin";
 let pendingAfterAuth = null;
+let confirmWelcomeBound = false;
 
 function getElements() {
   return {
@@ -267,10 +269,45 @@ function updateAuthUI() {
   }
 }
 
+export function hideConfirmWelcome() {
+  const panel = document.getElementById("confirmWelcomePanel");
+  if (panel) panel.hidden = true;
+}
+
+export function showConfirmWelcome() {
+  const panel = document.getElementById("confirmWelcomePanel");
+  if (!panel) return;
+  panel.hidden = false;
+}
+
+function bindConfirmWelcome() {
+  if (confirmWelcomeBound) return;
+  confirmWelcomeBound = true;
+  const panel = document.getElementById("confirmWelcomePanel");
+  if (!panel) return;
+
+  panel.querySelectorAll("[data-confirm-welcome-close]").forEach((el) => {
+    el.addEventListener("click", () => hideConfirmWelcome());
+  });
+  document
+    .getElementById("confirmWelcomeStartBtn")
+    ?.addEventListener("click", () => {
+      hideConfirmWelcome();
+      onConfirmWelcomeStart?.();
+    });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && panel && !panel.hidden) {
+      hideConfirmWelcome();
+    }
+  });
+}
+
 export function initAuthPanel(options = {}) {
   onOpenWordBank = options.onOpenWordBank || null;
   onOpenReadingMap = options.onOpenReadingMap || null;
+  onConfirmWelcomeStart = options.onConfirmWelcomeStart || null;
   authConfigured = isAuthConfigured();
+  bindConfirmWelcome();
 
   const {
     signInBtn,

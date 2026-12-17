@@ -24,7 +24,17 @@ Under **Authentication → URL Configuration**, set:
 | Setting | Value |
 |---------|-------|
 | Site URL | `https://bullatorah.github.io/Yad-Torah/` |
-| Redirect URLs | `https://bullatorah.github.io/Yad-Torah/`, `http://127.0.0.1:9876`, `http://localhost:9876` |
+| Redirect URLs | `https://bullatorah.github.io/Yad-Torah/`, `https://bullatorah.github.io/Yad-Torah/**`, `http://127.0.0.1:5173`, `http://localhost:5173`, `http://127.0.0.1:9876`, `http://localhost:9876` |
+
+Do **not** leave Site URL on the old `…/Daily-Torah/` path — confirm links will 404.
+
+## 3b. Confirm-signup email (branded copy)
+
+Under **Authentication → Email Templates → Confirm signup**:
+
+1. Subject: use the subject line in [email-templates/confirm-signup.md](email-templates/confirm-signup.md).
+2. Body: paste the HTML from that file (keep `{{ .ConfirmationURL }}` intact).
+3. Optional: set a friendlier **Sender name** to `Yad Torah` if the dashboard exposes it. The From address stays Supabase’s until you add custom SMTP.
 
 ## 4. App config
 

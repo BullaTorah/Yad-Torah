@@ -76,6 +76,10 @@ export function isWordLearned(strongs) {
   return strongsLookupKeys(strongs).some((key) => learnedIds.has(key));
 }
 
+export function getLearnedWordsCount() {
+  return learnedIds.size;
+}
+
 export async function loadWordBank() {
   if (!isLoggedIn()) {
     words = [];

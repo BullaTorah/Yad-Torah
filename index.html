@@ -2,7 +2,7 @@
 <html lang="he">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Yad Torah</title>
 
 <link rel="stylesheet" href="css/styles.css" />
@@ -208,6 +208,17 @@
   </div>
 </div>
 
+<div id="confirmWelcomePanel" class="confirm-welcome-panel" hidden>
+  <div class="confirm-welcome-backdrop" data-confirm-welcome-close></div>
+  <div class="confirm-welcome-card" role="dialog" aria-labelledby="confirmWelcomeTitle" aria-modal="true">
+    <button type="button" class="confirm-welcome-close" data-confirm-welcome-close aria-label="Close">×</button>
+    <p class="confirm-welcome-eyebrow">Yad Torah</p>
+    <h2 id="confirmWelcomeTitle">You’re confirmed</h2>
+    <p class="confirm-welcome-lead">Welcome. You’re signed in and ready to read.</p>
+    <button type="button" id="confirmWelcomeStartBtn" class="home-cta confirm-welcome-cta">Start reading</button>
+  </div>
+</div>
+
 <div id="authModal" class="auth-modal" hidden>
   <div class="auth-modal-backdrop" data-auth-close></div>
   <div class="auth-modal-card" role="dialog" aria-labelledby="authModalTitle">
@@ -388,7 +399,7 @@
       <button type="button" class="weekly-flash-close" data-weekly-flash-close aria-label="Close">×</button>
     </div>
     <p id="weeklyFlashStatus" class="weekly-flash-status" hidden></p>
-    <p class="weekly-flash-lead">Flip through ten of the most common words. Mark the ones you know — the next set unlocks when all ten are known.</p>
+    <p class="weekly-flash-lead">Flip through ten common words in rotation. Mark a word known and a new one takes its place.</p>
 
     <div id="weeklyFlashStage" class="weekly-flash-stage">
       <p id="weeklyFlashLemma" class="weekly-flash-lemma" lang="he" dir="rtl"></p>

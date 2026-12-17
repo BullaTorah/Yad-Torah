@@ -3,6 +3,7 @@ import { normalizeStrongs } from "./strongs.js";
 import { getTahotRankedFrequency } from "./lookup-tahot.js";
 import { resolveWord } from "./lexicon.js";
 import {
+  getLearnedWordsCount,
   isWordLearned,
   markWordLearned,
   onLearnedWordsChange
@@ -28,7 +29,8 @@ function readState() {
       knownInSet: Array.isArray(data.knownInSet)
         ? data.knownInSet.map(strongsKey).filter(Boolean)
         : [],
-      setIndex: Math.max(1, Number(data.setIndex) || 1)
+      setIndex: Math.max(1, Number(data.setIndex) || 1),
+      rotatedCount: Math.max(0, Number(data.rotatedCount) || 0)
     };
   } catch {
     return null;
@@ -41,8 +43,9 @@ function writeState(state) {
       STORAGE_KEY,
       JSON.stringify({
         strongs: state.strongs,
-        knownInSet: state.knownInSet,
-        setIndex: state.setIndex
+        knownInSet: state.knownInSet || [],
+        setIndex: state.setIndex || 1,
+        rotatedCount: Math.max(0, Number(state.rotatedCount) || 0)
       })
     );
   } catch {
@@ -100,46 +103,54 @@ export function getWeeklyFlashState() {
   return readState();
 }
 
-/** Home / overlay label: first set vs later sets. */
-export function getWeeklyFlashLabel() {
-  // Guests haven't started a saved set — always the first batch.
+/** Home / overlay label: first batch vs rolling next 10. */
+export function getWeeklyFlashLabel(learnedCount = getLearnedWordsCount()) {
   if (!isLoggedIn()) return "First 10 words";
+  if ((Number(learnedCount) || 0) > 0) return "Next 10 words";
   const state = readState();
-  const setIndex = Math.max(1, Number(state?.setIndex) || 1);
-  return setIndex <= 1 ? "First 10 words" : "Next 10 words";
+  if ((Number(state?.setIndex) || 1) > 1 || (Number(state?.rotatedCount) || 0) > 0) {
+    return "Next 10 words";
+  }
+  return "First 10 words";
 }
 
 /**
- * Ensure a set exists. The practice deck is the next unknown words only
- * (already-Known Strong's are skipped). Syncs knownInSet with the real list.
- * @returns {{ strongs: string[], knownInSet: string[], setIndex: number, complete: boolean, cards: object[] }}
+ * Maintain a rolling rotation of up to 10 unlearned common words.
+ * Words not yet marked Known stay in the set; any Known word is replaced
+ * immediately by the next unlearned common word.
+ * @returns {{ strongs: string[], knownInSet: string[], setIndex: number, rotatedCount: number, complete: boolean, knownCount: number, cards: object[] }}
  */
 export function ensureWeeklyFlashSet() {
-  let state = readState();
-  if (!state?.strongs?.length) {
-    const strongs = pickNextWeeklyStrongs(WEEKLY_SET_SIZE);
-    state = {
-      strongs,
-      knownInSet: [],
-      setIndex: 1
-    };
-    writeState(state);
-  } else {
-    // Keep assigned set, drop unusable ids, sync which are already Known
-    const strongs = state.strongs.filter((id) => entryFromStrongs(id));
-    const knownInSet = [
-      ...new Set([
-        ...state.knownInSet.filter((id) => strongs.includes(id)),
-        ...strongs.filter((id) => isWordLearned(id))
-      ])
-    ];
-    state = { ...state, strongs, knownInSet };
+  const prev = readState();
+  const setIndex = Math.max(1, Number(prev?.setIndex) || 1);
+  const rotatedCount = Math.max(0, Number(prev?.rotatedCount) || 0);
+
+  const kept = [];
+  const seen = new Set();
+  for (const id of prev?.strongs || []) {
+    if (!id || seen.has(id)) continue;
+    if (isWordLearned(id)) continue;
+    if (!entryFromStrongs(id)) continue;
+    seen.add(id);
+    kept.push(id);
+    if (kept.length >= WEEKLY_SET_SIZE) break;
+  }
+
+  const needed = WEEKLY_SET_SIZE - kept.length;
+  const added = needed > 0 ? pickNextWeeklyStrongs(needed, kept) : [];
+  const strongs = [...kept, ...added];
+
+  const state = {
+    strongs,
+    knownInSet: [],
+    setIndex,
+    rotatedCount
+  };
+  if (strongs.length || prev?.strongs?.length) {
     writeState(state);
   }
 
-  // Practice only words not yet Known — skip ones marked known already
-  const cards = state.strongs
-    .filter((id) => !isWordLearned(id))
+  const cards = strongs
     .map((id) => {
       const entry = entryFromStrongs(id);
       if (!entry) return null;
@@ -150,20 +161,16 @@ export function ensureWeeklyFlashSet() {
     })
     .filter(Boolean);
 
-  const knownCount = state.strongs.filter((id) => isWordLearned(id)).length;
-  const complete =
-    state.strongs.length > 0 && cards.length === 0;
-
   return {
     ...state,
     cards,
-    complete,
-    knownCount
+    complete: false,
+    knownCount: 0
   };
 }
 
 export function isWeeklySetComplete() {
-  return ensureWeeklyFlashSet().complete;
+  return ensureWeeklyFlashSet().cards.length === 0;
 }
 
 export async function markWeeklyCardKnown(strongs) {
@@ -181,37 +188,24 @@ export async function markWeeklyCardKnown(strongs) {
     surfaceExample: entry?.lemma || null
   });
 
-  const state = readState() || {
+  const prev = readState() || {
     strongs: [],
     knownInSet: [],
-    setIndex: 1
+    setIndex: 1,
+    rotatedCount: 0
   };
-  if (!state.knownInSet.includes(id)) {
-    state.knownInSet = [...state.knownInSet, id];
-    writeState(state);
-  }
+  writeState({
+    ...prev,
+    strongs: prev.strongs.filter((item) => item !== id),
+    rotatedCount: (Number(prev.rotatedCount) || 0) + 1
+  });
   return ensureWeeklyFlashSet();
 }
 
-/** Advance only when the current set is fully known. */
+/** Kept for compatibility; rotation now refills automatically. */
 export function advanceWeeklyFlashSet() {
-  const current = ensureWeeklyFlashSet();
-  if (!current.complete) {
-    throw new Error("Finish this set of 10 before opening the next.");
-  }
-
-  const strongs = pickNextWeeklyStrongs(WEEKLY_SET_SIZE);
-  if (!strongs.length) {
-    return { ...current, exhausted: true };
-  }
-
-  const next = {
-    strongs,
-    knownInSet: strongs.filter((id) => isWordLearned(id)),
-    setIndex: current.setIndex + 1
-  };
-  writeState(next);
-  return { ...ensureWeeklyFlashSet(), exhausted: false };
+  const next = ensureWeeklyFlashSet();
+  return { ...next, exhausted: next.cards.length === 0 };
 }
 
 export function onWeeklyFlashChange(listener) {

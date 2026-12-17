@@ -97,6 +97,7 @@ export async function signUpWithPassword({ email, password, firstName }) {
     email,
     password,
     options: {
+      emailRedirectTo: getAppRedirectUrl(),
       data: name
         ? { display_name: name, first_name: name }
         : undefined
@@ -120,6 +121,59 @@ export async function signOut() {
 
 export function getAppRedirectUrl() {
   return `${window.location.origin}${window.location.pathname}`;
+}
+
+/**
+ * Peek at auth callback params before the client clears them.
+ * @returns {"recovery" | "signup" | "email_callback" | null}
+ */
+export function peekAuthCallback() {
+  try {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const type = url.searchParams.get("type") || hash.get("type");
+    const hasCode = url.searchParams.has("code");
+    const hasToken = Boolean(
+      hash.get("access_token") || hash.get("refresh_token")
+    );
+
+    if (type === "recovery") return "recovery";
+    if (type === "signup" || type === "email") return "signup";
+    if (hasCode || hasToken) return "email_callback";
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Strip auth callback query/hash so refresh doesn’t re-trigger flows. */
+export function cleanAuthCallbackUrl() {
+  try {
+    const url = new URL(window.location.href);
+    const keys = [
+      "code",
+      "type",
+      "error",
+      "error_description",
+      "error_code"
+    ];
+    let dirty = false;
+    for (const key of keys) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        dirty = true;
+      }
+    }
+    const hash = window.location.hash || "";
+    if (/access_token|refresh_token|type=|error=/.test(hash)) {
+      dirty = true;
+    }
+    if (!dirty) return;
+    const next = `${url.pathname}${url.search}`;
+    window.history.replaceState({}, document.title, next || url.pathname);
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function requestPasswordReset({ email }) {

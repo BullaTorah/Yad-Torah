@@ -398,6 +398,10 @@ async function refreshHomeChrome() {
     learned = 0;
   }
 
+  if (weeklyFlashBtn) {
+    weeklyFlashBtn.textContent = getWeeklyFlashLabel(learned);
+  }
+
   syncDifficultyTabsFromKnown(learned);
 
   const streakCount = getReadingStreak();

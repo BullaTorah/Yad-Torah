@@ -1,7 +1,5 @@
 import { isLoggedIn } from "../core/auth.js";
 import {
-  WEEKLY_SET_SIZE,
-  advanceWeeklyFlashSet,
   ensureWeeklyFlashSet,
   getWeeklyFlashLabel,
   markWeeklyCardKnown,
@@ -55,6 +53,8 @@ function paint() {
     stillBtn,
     prevBtn,
     nextBtn,
+    nextSetBtn,
+    keepBtn,
     status
   } = els();
 
@@ -72,19 +72,9 @@ function paint() {
           "You’ve reached the end of the common-word list. Great work.";
       }
     }
+    if (nextSetBtn) nextSetBtn.hidden = true;
+    if (keepBtn) keepBtn.textContent = "Close";
     setStatus("");
-    return;
-  }
-
-  if (setSnapshot.complete) {
-    if (stage) stage.hidden = true;
-    if (done) {
-      done.hidden = false;
-      if (doneLead) {
-        doneLead.textContent = `You know all ${WEEKLY_SET_SIZE} words in set ${setSnapshot.setIndex}. Ready for the next ${WEEKLY_SET_SIZE}?`;
-      }
-    }
-    setStatus(`Set ${setSnapshot.setIndex} · ${setSnapshot.knownCount} of ${cards.length} known`);
     return;
   }
 
@@ -93,11 +83,6 @@ function paint() {
 
   if (index >= cards.length) index = 0;
   if (index < 0) index = cards.length - 1;
-  // Prefer an unknown card so "I know this" is clickable
-  if (cards[index]?.known) {
-    const unknown = cards.findIndex((item) => !item.known);
-    if (unknown >= 0) index = unknown;
-  }
   const card = cards[index];
   flipped = false;
 
@@ -112,8 +97,8 @@ function paint() {
   }
   if (flipBtn) flipBtn.textContent = "Show meaning";
   if (knowBtn) {
-    knowBtn.disabled = Boolean(card.known);
-    knowBtn.textContent = card.known ? "Known" : "I know this";
+    knowBtn.disabled = false;
+    knowBtn.textContent = "I know this";
   }
   if (stillBtn) stillBtn.disabled = false;
   if (prevBtn) prevBtn.hidden = cards.length < 2;
@@ -122,7 +107,7 @@ function paint() {
   if (status) {
     status.hidden = false;
     status.classList.remove("is-error");
-    status.textContent = `Set ${setSnapshot.setIndex} · Word ${index + 1} of ${cards.length} · ${setSnapshot.knownCount} known`;
+    status.textContent = `Word ${index + 1} of ${cards.length}`;
   }
 }
 
@@ -181,7 +166,6 @@ export function initWeeklyFlashOverlay() {
     stillBtn,
     prevBtn,
     nextBtn,
-    nextSetBtn,
     keepBtn
   } = els();
   if (!panel) return;
@@ -198,16 +182,9 @@ export function initWeeklyFlashOverlay() {
     knowBtn.disabled = true;
     try {
       const beforeIndex = index;
-      await markWeeklyCardKnown(card.strongs);
-      setSnapshot = ensureWeeklyFlashSet();
-      if (setSnapshot.complete) {
-        paint();
-        return;
-      }
+      setSnapshot = await markWeeklyCardKnown(card.strongs);
       const cards = setSnapshot.cards || [];
-      let next = cards.findIndex((item, i) => i > beforeIndex && !item.known);
-      if (next < 0) next = cards.findIndex((item) => !item.known);
-      index = next >= 0 ? next : beforeIndex;
+      index = cards.length ? beforeIndex % cards.length : 0;
       paint();
     } catch (err) {
       knowBtn.disabled = false;
@@ -226,20 +203,6 @@ export function initWeeklyFlashOverlay() {
 
   prevBtn?.addEventListener("click", () => go(-1));
   nextBtn?.addEventListener("click", () => go(1));
-
-  nextSetBtn?.addEventListener("click", () => {
-    try {
-      const result = advanceWeeklyFlashSet();
-      if (result.exhausted) {
-        paint();
-        return;
-      }
-      index = 0;
-      paint();
-    } catch (err) {
-      setStatus(err?.message || "Could not open the next set.", { error: true });
-    }
-  });
 
   keepBtn?.addEventListener("click", () => hideWeeklyFlashOverlay());
 

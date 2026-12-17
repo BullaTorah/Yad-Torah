@@ -168,7 +168,7 @@ body {
   content: "";
   position: absolute;
   z-index: -1;
-  top: calc(-1 * max(12px, env(safe-area-inset-top)));
+  top: calc(-1 * max(64px, env(safe-area-inset-top)));
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
@@ -1227,6 +1227,10 @@ body.home-open #difficultyProgress {
     width: 100%;
   }
 
+  .header-chrome {
+    padding-top: max(44px, calc(env(safe-area-inset-top) + 20px));
+  }
+
   #controls,
   #difficultySticky {
     width: calc(100% + var(--body-pad-left) + var(--body-pad-right));
@@ -1406,6 +1410,10 @@ html.mobile-preview body {
 html.mobile-preview #topBar .text-column {
   max-width: none;
   width: 100%;
+}
+
+html.mobile-preview .header-chrome {
+  padding-top: 44px;
 }
 
 html.mobile-preview #controls,
@@ -1643,10 +1651,81 @@ html.mobile-preview .popup-explain-he {
 
 .auth-modal,
 .word-bank-panel,
-.reading-map-panel {
+.reading-map-panel,
+.confirm-welcome-panel {
   position: fixed;
   inset: 0;
   z-index: 10000;
+}
+
+.confirm-welcome-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.confirm-welcome-card {
+  position: relative;
+  margin: max(48px, env(safe-area-inset-top)) auto 24px;
+  width: min(420px, calc(100vw - 32px));
+  background: var(--surface-bg);
+  color: var(--surface-fg);
+  padding: 44px 24px 28px;
+  box-sizing: border-box;
+}
+
+.confirm-welcome-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--surface-fg);
+  padding: 4px 8px;
+}
+
+.confirm-welcome-eyebrow {
+  margin: 0 0 10px;
+  font-family: var(--english-font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.confirm-welcome-card h2 {
+  margin: 0 0 10px;
+  font-family: var(--english-font);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--surface-fg);
+}
+
+.confirm-welcome-lead {
+  margin: 0 0 20px;
+  font-family: var(--english-font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--surface-muted);
+}
+
+.confirm-welcome-cta {
+  text-align: left;
+  padding-top: 2px;
+  padding-bottom: 12px;
+}
+
+.confirm-welcome-cta::after {
+  top: calc(1em + 6px);
+}
+
+.confirm-welcome-cta:hover::after,
+.confirm-welcome-cta:focus-visible::after {
+  top: calc(1em + 9px);
 }
 
 .auth-modal-backdrop,
@@ -3638,6 +3717,7 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
     /* Use dynamic viewport so mobile browser chrome doesn’t clip scroll */
     height: 100dvh;
     max-height: 100dvh;
+    padding-top: max(44px, calc(env(safe-area-inset-top) + 20px));
   }
 
   .home-overlay-main {
@@ -3695,6 +3775,7 @@ html.mobile-preview .home-overlay {
   inset: 0;
   height: auto;
   max-height: none;
+  padding-top: 44px;
 }
 
 .home-loading-hint {

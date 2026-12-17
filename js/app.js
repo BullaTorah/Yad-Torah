@@ -20,7 +20,9 @@ import {
   initAuth,
   onAuthStateChange,
   isLoggedIn,
-  getUser
+  getUser,
+  peekAuthCallback,
+  cleanAuthCallbackUrl
 } from "./core/auth.js";
 import {
   getUserDifficulty,
@@ -69,7 +71,12 @@ import {
   getCurrentDifficulty
 } from "./ui/slider.js";
 import { initPopupHandlers, showPopup, hidePopup } from "./ui/popup.js";
-import { initAuthPanel, openAuthPanel } from "./ui/auth-panel.js";
+import {
+  initAuthPanel,
+  openAuthPanel,
+  showConfirmWelcome,
+  hideConfirmWelcome
+} from "./ui/auth-panel.js";
 import {
   initWordBankPanel,
   showWordBankPanel,
@@ -719,12 +726,30 @@ async function bootstrap() {
 
   initTheme();
 
+  // Capture before the client exchanges / clears the callback URL
+  const authCallback = peekAuthCallback();
   await initAuth();
+  cleanAuthCallbackUrl();
 
   initAuthPanel({
     onOpenWordBank: () => showWordBankPanel(),
-    onOpenReadingMap: () => showReadingMapOverlay()
+    onOpenReadingMap: () => showReadingMapOverlay(),
+    onConfirmWelcomeStart: () => {
+      if (isHomeOpen()) startReadingFromHome("three");
+    }
   });
+
+  // Confirm-email link → branded welcome. Password-reset also lands with
+  // ?code=; PASSWORD_RECOVERY cancels this before the welcome paints.
+  let pendingConfirmWelcome =
+    isLoggedIn() &&
+    (authCallback === "signup" || authCallback === "email_callback");
+  if (pendingConfirmWelcome) {
+    window.setTimeout(() => {
+      if (!pendingConfirmWelcome || !isLoggedIn()) return;
+      showConfirmWelcome();
+    }, 0);
+  }
   initReadingMapOverlay({
     onOpenAliyah: (opts) => openAliyahFromProgress(opts)
   });
@@ -845,6 +870,11 @@ async function bootstrap() {
   lastAuthUserId = getUser()?.id ?? null;
 
   onAuthStateChange((session, event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      pendingConfirmWelcome = false;
+      hideConfirmWelcome();
+      return;
+    }
     if (event && event !== "SIGNED_IN" && event !== "SIGNED_OUT") {
       return;
     }
@@ -859,6 +889,7 @@ async function bootstrap() {
       hideDailyVocabOverlay();
       hidePracticeStoryOverlay();
       hideReadingMapOverlay();
+      hideConfirmWelcome();
     }
     handleAuthChange(session);
   });
