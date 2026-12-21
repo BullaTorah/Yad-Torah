@@ -3061,7 +3061,7 @@ html[data-theme="night-study"] button.reading-map-cell:focus-visible {
 }
 
 .weekly-flash-lemma {
-  margin: 12px 0 20px;
+  margin: 12px 0 8px;
   font-family: var(--hebrew-font);
   font-size: clamp(2.4rem, 8vw, 3.2rem);
   font-weight: var(--hebrew-font-weight);
@@ -3070,8 +3070,23 @@ html[data-theme="night-study"] button.reading-map-cell:focus-visible {
   text-align: center;
 }
 
+.weekly-flash-rank {
+  margin: 0 0 20px;
+  font-family: var(--english-font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.weekly-flash-rank[hidden] {
+  display: none !important;
+}
+
 .weekly-flash-gloss {
-  margin: 0 0 24px;
+  margin: 0;
   padding: 0 1.5rem;
   box-sizing: border-box;
   font-family: var(--torah-english-font);
@@ -3080,6 +3095,18 @@ html[data-theme="night-study"] button.reading-map-cell:focus-visible {
   line-height: 1.4;
   color: var(--english-color);
   text-align: center;
+}
+
+.weekly-flash-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.weekly-flash-gloss-slot {
+  width: 100%;
+  margin: 0 0 24px;
+  min-height: 0;
 }
 
 .weekly-flash-actions,
@@ -3098,6 +3125,10 @@ html[data-theme="night-study"] button.reading-map-cell:focus-visible {
   min-height: 280px;
   padding-bottom: 72px;
   box-sizing: border-box;
+}
+
+.weekly-flash-controls {
+  display: contents;
 }
 
 .weekly-flash-nav {
@@ -3128,12 +3159,190 @@ html[data-theme="night-study"] button.reading-map-cell:focus-visible {
   margin-left: auto;
 }
 
+/* Stable footer trial — flip does not move the buttons */
+.weekly-flash-card--stable-footer .weekly-flash-stage {
+  padding-bottom: 0;
+}
+
+.weekly-flash-card--stable-footer .weekly-flash-content {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 0;
+}
+
+.weekly-flash-card--stable-footer .weekly-flash-gloss-slot {
+  min-height: calc(1.4em * 3);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.weekly-flash-card--stable-footer .weekly-flash-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 8px;
+  width: 100%;
+}
+
+.weekly-flash-card--stable-footer .weekly-flash-actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  justify-items: center;
+  align-items: baseline;
+  column-gap: 28px;
+  row-gap: 8px;
+  width: 100%;
+}
+
+.weekly-flash-card--stable-footer .weekly-flash-know-btn {
+  grid-column: 1 / -1;
+}
+
+.weekly-flash-card--stable-footer .weekly-flash-nav {
+  display: none !important;
+}
+
 .weekly-flash-keep-btn {
   color: var(--text-muted);
 }
 
 .weekly-flash-still-btn {
   color: var(--text-color);
+}
+
+.verb-practice-picker-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin-top: 12px;
+  border: 3px solid var(--text-color);
+  box-sizing: border-box;
+}
+
+.verb-practice-tense-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 22px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-bg);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* Internal cross — same 3px weight as site link underlines */
+.verb-practice-tense-btn:nth-child(odd) {
+  border-right: 3px solid var(--text-color);
+}
+
+.verb-practice-tense-btn:nth-child(-n + 2) {
+  border-bottom: 3px solid var(--text-color);
+}
+
+.verb-practice-tense-btn:hover:not(:disabled),
+.verb-practice-tense-btn:focus-visible {
+  background: var(--text-color);
+  color: var(--surface-bg);
+  outline: none;
+}
+
+.verb-practice-tense-btn:hover:not(:disabled) .verb-practice-tense-blurb,
+.verb-practice-tense-btn:focus-visible .verb-practice-tense-blurb,
+.verb-practice-tense-btn:hover:not(:disabled) .verb-practice-tense-meta,
+.verb-practice-tense-btn:focus-visible .verb-practice-tense-meta {
+  color: var(--surface-bg);
+}
+
+.verb-practice-tense-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.verb-practice-tense-label {
+  display: block;
+  font-family: var(--english-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.verb-practice-tense-grammar {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.verb-practice-tense-blurb {
+  display: block;
+  flex: 1;
+  font-family: var(--torah-english-font);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--surface-fg);
+}
+
+.verb-practice-tense-meta {
+  display: block;
+  margin-top: auto;
+  font-family: var(--english-font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.verb-practice-reveal[hidden] {
+  display: none !important;
+}
+
+.verb-practice-reveal-slot {
+  min-height: calc(1.4em * 4);
+  width: 100%;
+}
+
+.verb-practice-quick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.verb-practice-explain {
+  width: 100%;
+  text-align: start;
+}
+
+.verb-practice-fallback {
+  margin: 0;
+  padding: 0 1rem;
+  font-family: var(--torah-english-font);
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--english-color);
+  text-align: center;
+}
+
+.verb-practice-explain-btn,
+.verb-practice-explain-hide {
+  margin-top: 4px;
+  align-self: center;
+  text-align: center;
 }
 
 .weekly-flash-done-lead {

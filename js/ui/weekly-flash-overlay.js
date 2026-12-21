@@ -8,10 +8,19 @@ import {
 import { openAuthPanel } from "./auth-panel.js";
 import { hidePopup } from "./popup.js";
 
+/** Set false to restore the old corner Prev/Next layout. */
+const STABLE_FLASH_FOOTER = true;
+
 let bound = false;
 let index = 0;
 let flipped = false;
 let setSnapshot = null;
+
+function applyLayoutMode() {
+  const { card, nextBtn } = els();
+  card?.classList.toggle("weekly-flash-card--stable-footer", STABLE_FLASH_FOOTER);
+  if (STABLE_FLASH_FOOTER && nextBtn) nextBtn.hidden = true;
+}
 
 function els() {
   return {
@@ -22,6 +31,7 @@ function els() {
     done: document.getElementById("weeklyFlashDone"),
     doneLead: document.getElementById("weeklyFlashDoneLead"),
     lemma: document.getElementById("weeklyFlashLemma"),
+    rank: document.getElementById("weeklyFlashRank"),
     gloss: document.getElementById("weeklyFlashGloss"),
     flipBtn: document.getElementById("weeklyFlashFlipBtn"),
     knowBtn: document.getElementById("weeklyFlashKnowBtn"),
@@ -47,6 +57,7 @@ function paint() {
     done,
     doneLead,
     lemma,
+    rank,
     gloss,
     flipBtn,
     knowBtn,
@@ -58,6 +69,7 @@ function paint() {
     status
   } = els();
 
+  applyLayoutMode();
   setSnapshot = ensureWeeklyFlashSet();
   const cards = setSnapshot.cards || [];
   const title = document.getElementById("weeklyFlashTitle");
@@ -65,6 +77,12 @@ function paint() {
 
   if (!cards.length) {
     if (stage) stage.hidden = true;
+    if (!setSnapshot.ready) {
+      if (done) done.hidden = true;
+      if (nextSetBtn) nextSetBtn.hidden = true;
+      setStatus("Loading words…");
+      return;
+    }
     if (done) {
       done.hidden = false;
       if (doneLead) {
@@ -91,6 +109,16 @@ function paint() {
     lemma.lang = "he";
     lemma.dir = "rtl";
   }
+  if (rank) {
+    const rankNum = Number(card.rank);
+    if (Number.isFinite(rankNum) && rankNum > 0) {
+      rank.hidden = false;
+      rank.textContent = `Rank ${rankNum.toLocaleString("en-US")}`;
+    } else {
+      rank.hidden = true;
+      rank.textContent = "";
+    }
+  }
   if (gloss) {
     gloss.textContent = card.gloss || "No gloss available";
     gloss.hidden = true;
@@ -101,8 +129,8 @@ function paint() {
     knowBtn.textContent = "I know this";
   }
   if (stillBtn) stillBtn.disabled = false;
-  if (prevBtn) prevBtn.hidden = cards.length < 2;
-  if (nextBtn) nextBtn.hidden = cards.length < 2;
+  if (prevBtn) prevBtn.hidden = true;
+  if (nextBtn) nextBtn.hidden = true;
 
   if (status) {
     status.hidden = false;
@@ -132,21 +160,28 @@ export function hideWeeklyFlashOverlay() {
   hidePopup();
 }
 
+let ensureReady = null;
+
 export async function openWeeklyFlashOverlay() {
   if (!isLoggedIn()) {
     openAuthPanel();
     return;
   }
 
-  const { panel } = els();
+  const { panel, stage, done } = els();
   if (!panel) return;
 
   index = 0;
   flipped = false;
   panel.hidden = false;
   hidePopup();
+  applyLayoutMode();
+  if (stage) stage.hidden = true;
+  if (done) done.hidden = true;
+  setStatus("Loading words…");
 
   try {
+    if (typeof ensureReady === "function") await ensureReady();
     paint();
   } catch (err) {
     setStatus(err?.message || "Could not load the next 10 words.", {
@@ -155,9 +190,10 @@ export async function openWeeklyFlashOverlay() {
   }
 }
 
-export function initWeeklyFlashOverlay() {
+export function initWeeklyFlashOverlay(options = {}) {
   if (bound) return;
   bound = true;
+  ensureReady = options.ensureReady || null;
 
   const {
     panel,

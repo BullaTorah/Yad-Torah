@@ -51,6 +51,7 @@ function els() {
     summaryBtn: document.getElementById("homeSummaryBtn"),
     storyBtn: document.getElementById("homeStoryBtn"),
     weeklyFlashBtn: document.getElementById("homeWeeklyFlashBtn"),
+    verbPracticeBtn: document.getElementById("homeVerbPracticeBtn"),
     loadingHint: document.getElementById("homeLoadingHint")
   };
 }
@@ -129,7 +130,8 @@ function setCtasEnabled(enabled) {
     practiceBtn,
     summaryBtn,
     storyBtn,
-    weeklyFlashBtn
+    weeklyFlashBtn,
+    verbPracticeBtn
   } = els();
   [threeBtn, todayBtn].forEach((btn) => {
     if (btn && !btn.hidden) btn.disabled = !enabled;
@@ -145,6 +147,9 @@ function setCtasEnabled(enabled) {
   }
   if (weeklyFlashBtn && !weeklyFlashBtn.hidden) {
     weeklyFlashBtn.disabled = !enabled && revealing;
+  }
+  if (verbPracticeBtn && !verbPracticeBtn.hidden) {
+    verbPracticeBtn.disabled = !enabled && revealing;
   }
 }
 
@@ -341,7 +346,8 @@ async function refreshHomeChrome() {
     practiceBtn,
     summaryBtn,
     storyBtn,
-    weeklyFlashBtn
+    weeklyFlashBtn,
+    verbPracticeBtn
   } = els();
   const difficulty = difficultyProgressEls();
   const loggedIn = isLoggedIn();
@@ -373,6 +379,7 @@ async function refreshHomeChrome() {
     weeklyFlashBtn.hidden = false;
     weeklyFlashBtn.textContent = getWeeklyFlashLabel();
   }
+  if (verbPracticeBtn) verbPracticeBtn.hidden = false;
 
   const practiceCol = document.querySelector(".home-actions-practice");
   if (practiceCol) {
@@ -516,7 +523,8 @@ export function initHomeOverlay(handlers) {
     practiceBtn,
     summaryBtn,
     storyBtn,
-    weeklyFlashBtn
+    weeklyFlashBtn,
+    verbPracticeBtn
   } = els();
 
   if (!overlay) return;
@@ -583,6 +591,9 @@ export function initHomeOverlay(handlers) {
   });
   weeklyFlashBtn?.addEventListener("click", () => {
     api?.openWeeklyFlash?.();
+  });
+  verbPracticeBtn?.addEventListener("click", () => {
+    api?.openVerbPractice?.();
   });
 
   onLearnedWordsChange(() => {

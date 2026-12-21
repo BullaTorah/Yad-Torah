@@ -2,8 +2,8 @@ import { getSupabase, isLoggedIn } from "./auth.js";
 
 const cache = new Map();
 
-function cacheKey({ verseRef, surface, strongs }) {
-  return `v12|${verseRef || ""}|${surface || ""}|${strongs || ""}`;
+function cacheKey({ verseRef, surface, strongs, mode }) {
+  return `v12|${mode || ""}|${verseRef || ""}|${surface || ""}|${strongs || ""}`;
 }
 
 function enOf(value) {
@@ -111,7 +111,8 @@ export async function explainWord(payload = {}) {
       translation: payload.translation || payload.gloss || "",
       verseHe: payload.verseHe || "",
       verseEn: payload.verseEn || "",
-      verseRef: payload.verseRef || ""
+      verseRef: payload.verseRef || "",
+      mode: payload.mode || ""
     }
   });
 

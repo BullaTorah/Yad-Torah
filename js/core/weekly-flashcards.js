@@ -124,6 +124,7 @@ export function ensureWeeklyFlashSet() {
   const prev = readState();
   const setIndex = Math.max(1, Number(prev?.setIndex) || 1);
   const rotatedCount = Math.max(0, Number(prev?.rotatedCount) || 0);
+  const rankedReady = getTahotRankedFrequency().length > 0;
 
   const kept = [];
   const seen = new Set();
@@ -137,7 +138,8 @@ export function ensureWeeklyFlashSet() {
   }
 
   const needed = WEEKLY_SET_SIZE - kept.length;
-  const added = needed > 0 ? pickNextWeeklyStrongs(needed, kept) : [];
+  const added =
+    rankedReady && needed > 0 ? pickNextWeeklyStrongs(needed, kept) : [];
   const strongs = [...kept, ...added];
 
   const state = {
@@ -146,7 +148,8 @@ export function ensureWeeklyFlashSet() {
     setIndex,
     rotatedCount
   };
-  if (strongs.length || prev?.strongs?.length) {
+  // Never persist an empty wipe while frequency data is still loading
+  if (strongs.length || (rankedReady && prev?.strongs?.length)) {
     writeState(state);
   }
 
@@ -164,13 +167,15 @@ export function ensureWeeklyFlashSet() {
   return {
     ...state,
     cards,
-    complete: false,
+    ready: rankedReady,
+    complete: rankedReady && cards.length === 0,
     knownCount: 0
   };
 }
 
 export function isWeeklySetComplete() {
-  return ensureWeeklyFlashSet().cards.length === 0;
+  const next = ensureWeeklyFlashSet();
+  return Boolean(next.ready && next.cards.length === 0);
 }
 
 export async function markWeeklyCardKnown(strongs) {

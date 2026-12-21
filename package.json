@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "build:tahot": "node scripts/build-tahot.mjs",
+    "build:verb-forms": "node scripts/build-verb-forms.mjs",
+    "build:verb-explain-cache": "node scripts/build-verb-explain-cache.mjs",
+    "build:verb-explain-cache:ai": "node scripts/build-verb-explain-cache.mjs --ai",
     "verify:tahot": "node scripts/verify-tahot-coverage.mjs",
     "test:tahot": "node --test tests/lookup-tahot.test.mjs",
     "test:lexicon": "node --test tests/lexicon-phase2.test.mjs",

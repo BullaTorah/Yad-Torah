@@ -30,15 +30,34 @@ function buildPrompt(payload: {
   verseHe?: string;
   verseEn?: string;
   verseRef?: string;
+  mode?: string;
 }) {
   const segmentLine =
     payload.segments && payload.segments.length
       ? payload.segments.join(" | ")
       : "—";
 
+  const contextualGloss = String(
+    payload.translation || payload.gloss || ""
+  ).trim();
+  const verbPracticeExtra =
+    payload.mode === "verb-practice"
+      ? `
+Extra for verb practice:
+- Focus on what this conjugated form is doing in plain English (who, when, command vs statement).
+- Do NOT name binyanim (qal, piel, hiphil, etc.) or academic tense names unless you gloss them in the same breath — prefer skipping those labels.
+- Talk about endings in everyday words ("the ending shows he/she/they", "this is a command form").
+- The learner sees ONLY this bare conjugated word — no verse on screen.
+- MATCH THE APP GLOSS: literal and takeaway MUST match this English: "${contextualGloss || "—"}" (tidy wording ok, same meaning).
+- Do NOT invent a Bible story, chapter, or verse setting. If no Hebrew/English verse is provided below, stay on the word alone.
+- PREFIX RULE: Only mark a prefix if morphology shows a real attached particle before the verb (e.g. Hc/… conjunction, HR/Hp prep). Many verbs begin with ל/י/ת/א as ROOT letters (לקח, ילך, etc.) — never call that opening letter "to/for" or another preposition.
+- Prefer the known lexicon segments for the split. If segments are "לְקָחָ | הּ", root/stem is לְקָחָ (root לקח) and suffix is הּ — not prefix לְ + root קָח.
+`
+      : "";
+
   return `Explain a Biblical Hebrew word for a beginner. Be brief.
 
-Tone: plain sticky-note English. No fluff. Friendly tutor voice.
+Tone: plain sticky-note English. No fluff. Friendly tutor voice.${verbPracticeExtra}
 
 Part A — split the surface form into Hebrew parts yourself:
 - prefix.he = attached letters at the start (article הַ/הָ, preposition בְּ/לְ/כְּ/מִ, conjunction ו, etc.), or null
@@ -244,7 +263,8 @@ Deno.serve(async (req) => {
       translation: String(body?.translation || body?.gloss || "").trim(),
       verseHe: String(body?.verseHe || "").trim(),
       verseEn: String(body?.verseEn || "").trim(),
-      verseRef: String(body?.verseRef || "").trim()
+      verseRef: String(body?.verseRef || "").trim(),
+      mode: String(body?.mode || "").trim()
     };
 
     const groqRes = await fetch(GROQ_URL, {

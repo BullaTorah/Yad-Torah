@@ -80,6 +80,16 @@ export function getLearnedWordsCount() {
   return learnedIds.size;
 }
 
+/** Unique bare Strong's ids currently marked learned (local cache). */
+export function listLearnedStrongs() {
+  const out = new Set();
+  for (const key of learnedIds) {
+    const bare = String(key || "").replace(/^H/i, "").replace(/^0+/, "") || "";
+    if (bare) out.add(bare);
+  }
+  return [...out];
+}
+
 export async function loadWordBank() {
   if (!isLoggedIn()) {
     words = [];

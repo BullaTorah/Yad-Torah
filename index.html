@@ -88,6 +88,7 @@
       <div class="home-actions-col home-actions-practice">
         <p class="home-actions-label">Practice</p>
         <button type="button" id="homeWeeklyFlashBtn" class="home-cta home-cta-weekly">First 10 words</button>
+        <button type="button" id="homeVerbPracticeBtn" class="home-cta home-cta-verbs">Practice verbs</button>
         <button type="button" id="homePracticeBtn" class="home-cta home-cta-tertiary">Practice words</button>
         <button type="button" id="homeStoryBtn" class="home-cta home-cta-story" hidden>Practice story</button>
       </div>
@@ -402,16 +403,23 @@
     <p class="weekly-flash-lead">Flip through ten common words in rotation. Mark a word known and a new one takes its place.</p>
 
     <div id="weeklyFlashStage" class="weekly-flash-stage">
-      <p id="weeklyFlashLemma" class="weekly-flash-lemma" lang="he" dir="rtl"></p>
-      <p id="weeklyFlashGloss" class="weekly-flash-gloss" hidden></p>
-      <div class="weekly-flash-actions">
-        <button type="button" id="weeklyFlashFlipBtn" class="weekly-flash-flip-btn">Show meaning</button>
-        <button type="button" id="weeklyFlashKnowBtn" class="weekly-flash-know-btn">I know this</button>
-        <button type="button" id="weeklyFlashStillBtn" class="weekly-flash-still-btn">Still learning</button>
+      <div class="weekly-flash-content">
+        <p id="weeklyFlashLemma" class="weekly-flash-lemma" lang="he" dir="rtl"></p>
+        <p id="weeklyFlashRank" class="weekly-flash-rank" hidden></p>
+        <div class="weekly-flash-gloss-slot">
+          <p id="weeklyFlashGloss" class="weekly-flash-gloss" hidden></p>
+        </div>
       </div>
-      <div class="weekly-flash-nav">
-        <button type="button" id="weeklyFlashPrevBtn" class="weekly-flash-prev-btn" hidden>Previous</button>
-        <button type="button" id="weeklyFlashNextBtn" class="weekly-flash-next-btn" hidden>Next</button>
+      <div class="weekly-flash-controls">
+        <div class="weekly-flash-actions">
+          <button type="button" id="weeklyFlashFlipBtn" class="weekly-flash-flip-btn">Show meaning</button>
+          <button type="button" id="weeklyFlashStillBtn" class="weekly-flash-still-btn">Still learning</button>
+          <button type="button" id="weeklyFlashKnowBtn" class="weekly-flash-know-btn">I know this</button>
+        </div>
+        <div class="weekly-flash-nav" hidden>
+          <button type="button" id="weeklyFlashPrevBtn" class="weekly-flash-prev-btn" hidden aria-label="Previous">Previous</button>
+          <button type="button" id="weeklyFlashNextBtn" class="weekly-flash-next-btn" hidden>Next</button>
+        </div>
       </div>
     </div>
 
@@ -420,6 +428,46 @@
       <div class="weekly-flash-done-actions">
         <button type="button" id="weeklyFlashNextSetBtn" class="weekly-flash-next-set-btn">Next 10 words</button>
         <button type="button" id="weeklyFlashKeepBtn" class="weekly-flash-keep-btn">Not yet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="verbPracticePanel" class="weekly-flash-panel verb-practice-panel" hidden>
+  <div class="weekly-flash-backdrop" data-verb-practice-close></div>
+  <div class="weekly-flash-card weekly-flash-card--stable-footer" role="dialog" aria-labelledby="verbPracticeTitle" aria-modal="true">
+    <div class="weekly-flash-header">
+      <h2 id="verbPracticeTitle">Practice verbs</h2>
+      <button type="button" class="weekly-flash-close" data-verb-practice-close aria-label="Close">×</button>
+    </div>
+    <p id="verbPracticeStatus" class="weekly-flash-status" hidden></p>
+
+    <div id="verbPracticePicker" class="verb-practice-picker" hidden>
+      <p class="weekly-flash-lead">Pick one tense so you can lock in on its endings. Forms come from verbs you already know.</p>
+      <div id="verbPracticePickerList" class="verb-practice-picker-list"></div>
+    </div>
+
+    <div id="verbPracticeStage" class="weekly-flash-stage" hidden>
+      <div class="weekly-flash-content">
+        <p id="verbPracticeForm" class="weekly-flash-lemma" lang="he" dir="rtl"></p>
+        <div class="weekly-flash-gloss-slot verb-practice-reveal-slot">
+          <div id="verbPracticeReveal" class="verb-practice-reveal" hidden></div>
+        </div>
+      </div>
+      <div class="weekly-flash-controls">
+        <div class="weekly-flash-actions">
+          <button type="button" id="verbPracticeFlipBtn" class="weekly-flash-flip-btn">Show meaning</button>
+          <button type="button" id="verbPracticeStillBtn" class="weekly-flash-still-btn">Still learning</button>
+          <button type="button" id="verbPracticeKnowBtn" class="weekly-flash-know-btn">I know this</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="verbPracticeDone" class="weekly-flash-done" hidden>
+      <p id="verbPracticeDoneLead" class="weekly-flash-done-lead"></p>
+      <div class="weekly-flash-done-actions">
+        <button type="button" id="verbPracticeAgainBtn" class="weekly-flash-next-set-btn">Choose another tense</button>
+        <button type="button" id="verbPracticeCloseBtn" class="weekly-flash-keep-btn">Close</button>
       </div>
     </div>
   </div>

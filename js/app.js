@@ -104,6 +104,10 @@ import {
   openWeeklyFlashOverlay
 } from "./ui/weekly-flash-overlay.js";
 import {
+  initVerbPracticeOverlay,
+  openVerbPracticeOverlay
+} from "./ui/verb-practice-overlay.js";
+import {
   initHomeOverlay,
   isHomeOpen,
   setHomeReadingReady,
@@ -774,7 +778,12 @@ async function bootstrap() {
     onPracticeStory: () => startPracticeStory()
   });
   initDailyVocabOverlay();
-  initWeeklyFlashOverlay();
+  initWeeklyFlashOverlay({
+    ensureReady: waitUntilReadingReady
+  });
+  initVerbPracticeOverlay({
+    ensureReady: waitUntilReadingReady
+  });
   initPlacementOverlay({
     onPersistLevel: async (level) => {
       markPlacementDone(level);
@@ -800,6 +809,7 @@ async function bootstrap() {
     openPractice: openPracticeFromHome,
     openPracticeStory: () => startPracticeStory(),
     openWeeklyFlash: () => openWeeklyFlashOverlay(),
+    openVerbPractice: () => openVerbPracticeOverlay(),
     openPlacement: () => openPlacementOverlay(),
     openWordBank: () => showWordBankPanel(),
     openReadingMap: () => showReadingMapOverlay(),
