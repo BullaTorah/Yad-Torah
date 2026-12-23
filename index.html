@@ -51,6 +51,8 @@
     </div>
     <div class="home-overlay-chrome-end">
       <button type="button" id="homeWalkthroughBtn" class="home-walkthrough-btn" hidden>How it works</button>
+      <button type="button" id="homeUpgradeBtn" class="home-sign-in-btn" hidden>Upgrade</button>
+      <button type="button" id="homeAccessBadge" class="home-access-badge" hidden></button>
       <button type="button" id="homeSignInBtn" class="home-sign-in-btn">Sign in</button>
       <div id="homeAuthBar" class="home-auth-bar" hidden>
         <button type="button" id="homeProfileBtn" class="auth-profile-btn home-profile-btn" aria-haspopup="true" aria-expanded="false">
@@ -83,6 +85,7 @@
       <div class="home-actions-col home-actions-reading">
         <p class="home-actions-label">Read</p>
         <button type="button" id="homeThreeBtn" class="home-cta home-cta-primary">Read three verses</button>
+        <button type="button" id="homeGenesisBtn" class="home-cta home-cta-secondary">Genesis 1–3</button>
         <button type="button" id="homeTodayBtn" class="home-cta home-cta-secondary">Today’s portion</button>
       </div>
       <div class="home-actions-col home-actions-practice">
@@ -95,6 +98,7 @@
       <div class="home-actions-col home-actions-info">
         <p class="home-actions-label">Info</p>
         <button type="button" id="homeSummaryBtn" class="home-cta home-cta-summary">Summary</button>
+        <button type="button" id="homePricingBtn" class="home-cta home-cta-summary">Pricing</button>
       </div>
     </div>
     <p id="homeLoadingHint" class="home-loading-hint" hidden>Loading today’s reading…</p>
@@ -482,6 +486,37 @@
     <span class="theme-dock-label">Hebrew</span>
     <select id="hebrewFontSelect" class="theme-select" aria-label="Choose Hebrew font"></select>
   </label>
+</div>
+
+<div id="pricingOverlay" class="pricing-overlay" hidden>
+  <div class="pricing-backdrop" data-pricing-close></div>
+  <div class="pricing-panel text-column" role="dialog" aria-labelledby="pricingTitle" aria-modal="true">
+    <div class="pricing-head">
+      <h2 id="pricingTitle">Pay once, own forever</h2>
+      <button type="button" id="pricingCloseBtn" class="home-cta">Close</button>
+    </div>
+    <p class="pricing-lead">No subscriptions. Free reading stays open. Lifetime unlocks the full Torah and practice tools.</p>
+    <p id="pricingStatus" class="pricing-status" hidden></p>
+    <div class="pricing-cards">
+      <article class="pricing-card">
+        <h3>Free</h3>
+        <p class="pricing-price">$0</p>
+        <p>Genesis 1–3, today’s three-verse preview, and tap-to-gloss.</p>
+      </article>
+      <article class="pricing-card">
+        <h3>Lifetime</h3>
+        <p class="pricing-price">$19</p>
+        <p>Full Torah, Summary, practice tools, and Explain.</p>
+        <button type="button" id="pricingLifetimeBtn" class="home-cta">Buy lifetime</button>
+      </article>
+      <article class="pricing-card">
+        <h3>Lifetime + Gift License</h3>
+        <p class="pricing-price">$49</p>
+        <p>Lifetime access, plus one extra license to give away.</p>
+        <button type="button" id="pricingPatronBtn" class="home-cta">Buy gift license</button>
+      </article>
+    </div>
+  </div>
 </div>
 
 <script type="module" src="js/app.js"></script>

@@ -153,11 +153,13 @@ async function run() {
   }
 }
 
-export function startPracticeStory() {
+export async function startPracticeStory() {
   if (!isLoggedIn()) {
     openAuthPanel();
     return;
   }
+  const { requireLifetimeAccess } = await import("./pricing-overlay.js");
+  if (!(await requireLifetimeAccess())) return;
   run();
 }
 

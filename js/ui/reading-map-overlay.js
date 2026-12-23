@@ -291,7 +291,9 @@ export function initReadingMapOverlay(options = {}) {
   confirm?.querySelectorAll("[data-reading-map-confirm-cancel]").forEach((el) => {
     el.addEventListener("click", () => hideAliyahConfirm());
   });
-  confirmOpen?.addEventListener("click", () => {
+  confirmOpen?.addEventListener("click", async () => {
+    const { requireLifetimeAccess } = await import("./pricing-overlay.js");
+    if (!(await requireLifetimeAccess())) return;
     void openPendingAliyah();
   });
 

@@ -4732,3 +4732,92 @@ html.mobile-preview .theme-control-mobile {
 html.mobile-preview body.home-open .header-chrome .theme-control-mobile {
   display: none;
 }
+
+.home-access-badge {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--english-color);
+  letter-spacing: 0.04em;
+}
+
+.pricing-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pricing-overlay[hidden] {
+  display: none;
+}
+
+.pricing-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 16, 12, 0.45);
+}
+
+.pricing-panel {
+  position: relative;
+  z-index: 1;
+  width: min(36rem, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--bg-color, #f7f1e6);
+  padding: 1.25rem 1.1rem 1.5rem;
+  box-sizing: border-box;
+}
+
+.pricing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.pricing-head h2 {
+  margin: 0;
+  font-family: var(--torah-english-font);
+  font-size: 1.35rem;
+}
+
+.pricing-lead,
+.pricing-status,
+.pricing-card p {
+  color: var(--english-color);
+}
+
+.pricing-cards {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.pricing-card {
+  padding: 0.85rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--english-color) 25%, transparent);
+}
+
+.pricing-card h3 {
+  margin: 0 0 0.25rem;
+}
+
+.pricing-price {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+@media (min-width: 720px) {
+  .pricing-overlay {
+    align-items: center;
+  }
+
+  .pricing-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

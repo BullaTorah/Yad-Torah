@@ -23,8 +23,8 @@ Under **Authentication → URL Configuration**, set:
 
 | Setting | Value |
 |---------|-------|
-| Site URL | `https://bullatorah.github.io/Yad-Torah/` |
-| Redirect URLs | `https://bullatorah.github.io/Yad-Torah/`, `https://bullatorah.github.io/Yad-Torah/**`, `http://127.0.0.1:5173`, `http://localhost:5173`, `http://127.0.0.1:9876`, `http://localhost:9876` |
+| Site URL | `https://yadtorah.com` |
+| Redirect URLs | `https://yadtorah.com`, `https://yadtorah.com/**`, `https://www.yadtorah.com`, `https://www.yadtorah.com/**`, `https://yad-torah.dan-can-will.workers.dev`, `https://yad-torah.dan-can-will.workers.dev/**`, `https://bullatorah.github.io/Yad-Torah/`, `https://bullatorah.github.io/Yad-Torah/**`, `http://127.0.0.1:5173`, `http://localhost:5173`, `http://127.0.0.1:9876`, `http://localhost:9876` |
 
 Do **not** leave Site URL on the old `…/Daily-Torah/` path — confirm links will 404.
 
@@ -71,3 +71,25 @@ supabase functions deploy daily-vocab
 4. Confirm the function appears under **Edge Functions** in the Supabase dashboard.
 
 Until the function is deployed with a key, the practice overlay shows a configuration error (Skip still works).
+
+## 7. Polar lifetime access (sandbox first)
+
+Checkout and webhooks run in Edge Functions. Do not put Polar secrets in `js/config.js`.
+
+1. Apply [006_polar_entitlements.sql](migrations/006_polar_entitlements.sql) only when you explicitly want the new columns/tables. It is additive.
+2. In Polar sandbox, create two one-time products: Lifetime $19 and Lifetime + Gift License $49.
+3. Create an organization access token.
+4. Add webhook `https://<project-ref>.supabase.co/functions/v1/polar-webhook` for `order.paid`.
+5. Set secrets and deploy:
+
+```bash
+supabase secrets set POLAR_ACCESS_TOKEN=... POLAR_WEBHOOK_SECRET=... POLAR_LIFETIME_PRODUCT_ID=... POLAR_PATRON_PRODUCT_ID=... POLAR_ENVIRONMENT=sandbox
+supabase functions deploy polar-checkout
+supabase functions deploy polar-webhook --no-verify-jwt
+supabase functions deploy polar-claim
+supabase functions deploy explain-word
+supabase functions deploy daily-vocab
+supabase functions deploy practice-story
+```
+
+`polar-webhook` must stay public (`verify_jwt = false`). Access is granted only after a verified `order.paid` webhook, never from the checkout success redirect.

@@ -22,6 +22,12 @@ import { shouldAutoOpenWalkthrough } from "../core/walkthrough.js";
 import { openAuthPanel } from "./auth-panel.js";
 import { openWalkthrough } from "./walkthrough-overlay.js";
 import { syncDifficultyTabsFromKnown } from "./slider.js";
+import {
+  getIsPatron,
+  hasLifetimeAccess,
+  loadEntitlements
+} from "../core/entitlements.js";
+import { openPricingOverlay, requireLifetimeAccess } from "./pricing-overlay.js";
 
 let api = null;
 let revealing = false;
@@ -32,6 +38,8 @@ function els() {
   return {
     overlay: document.getElementById("homeOverlay"),
     signInBtn: document.getElementById("homeSignInBtn"),
+    upgradeBtn: document.getElementById("homeUpgradeBtn"),
+    accessBadge: document.getElementById("homeAccessBadge"),
     authBar: document.getElementById("homeAuthBar"),
     profileBtn: document.getElementById("homeProfileBtn"),
     profileName: document.getElementById("homeProfileName"),
@@ -46,7 +54,9 @@ function els() {
     progressFill: document.getElementById("homeProgressFill"),
     progressMarkers: document.getElementById("homeProgressMarkers"),
     threeBtn: document.getElementById("homeThreeBtn"),
+    genesisBtn: document.getElementById("homeGenesisBtn"),
     todayBtn: document.getElementById("homeTodayBtn"),
+    pricingBtn: document.getElementById("homePricingBtn"),
     practiceBtn: document.getElementById("homePracticeBtn"),
     summaryBtn: document.getElementById("homeSummaryBtn"),
     storyBtn: document.getElementById("homeStoryBtn"),
@@ -335,6 +345,8 @@ function closeHomeAuthMenu() {
 async function refreshHomeChrome() {
   const {
     signInBtn,
+    upgradeBtn,
+    accessBadge,
     authBar,
     profileBtn,
     profileName,
@@ -354,6 +366,24 @@ async function refreshHomeChrome() {
 
   if (signInBtn) signInBtn.hidden = loggedIn;
   if (authBar) authBar.hidden = !loggedIn;
+
+  let lifetime = false;
+  let patron = false;
+  if (loggedIn) {
+    try {
+      const access = await loadEntitlements();
+      lifetime = access.accessTier === "lifetime";
+      patron = Boolean(access.isPatron);
+    } catch {
+      lifetime = hasLifetimeAccess();
+      patron = getIsPatron();
+    }
+  }
+  if (upgradeBtn) upgradeBtn.hidden = !loggedIn || lifetime;
+  if (accessBadge) {
+    accessBadge.hidden = !lifetime;
+    accessBadge.textContent = patron ? "Gift License" : "Lifetime";
+  }
   if (loggedIn) {
     try {
       await loadUserProfile();
@@ -512,6 +542,8 @@ export function initHomeOverlay(handlers) {
   const {
     overlay,
     signInBtn,
+    upgradeBtn,
+    accessBadge,
     profileBtn,
     authMenu,
     wordBankBtn,
@@ -519,9 +551,11 @@ export function initHomeOverlay(handlers) {
     signOutBtn,
     walkthroughBtn,
     threeBtn,
+    genesisBtn,
     todayBtn,
     practiceBtn,
     summaryBtn,
+    pricingBtn,
     storyBtn,
     weeklyFlashBtn,
     verbPracticeBtn
@@ -540,6 +574,15 @@ export function initHomeOverlay(handlers) {
   }
 
   signInBtn?.addEventListener("click", () => openAuthPanel());
+  upgradeBtn?.addEventListener("click", () => {
+    void openPricingOverlay();
+  });
+  accessBadge?.addEventListener("click", () => {
+    void openPricingOverlay();
+  });
+  pricingBtn?.addEventListener("click", () => {
+    void openPricingOverlay();
+  });
   profileBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
     if (!authMenu) return;
@@ -554,12 +597,14 @@ export function initHomeOverlay(handlers) {
     }
     closeHomeAuthMenu();
   });
-  progressMenuBtn?.addEventListener("click", () => {
+  progressMenuBtn?.addEventListener("click", async () => {
     closeHomeAuthMenu();
+    if (!(await requireLifetimeAccess())) return;
     api?.openReadingMap?.();
   });
-  wordBankBtn?.addEventListener("click", () => {
+  wordBankBtn?.addEventListener("click", async () => {
     closeHomeAuthMenu();
+    if (!(await requireLifetimeAccess())) return;
     api?.openWordBank?.();
   });
   signOutBtn?.addEventListener("click", async () => {
@@ -575,24 +620,41 @@ export function initHomeOverlay(handlers) {
     openWalkthrough({ fromStart: true });
   });
   threeBtn?.addEventListener("click", () => reveal("three"));
-  todayBtn?.addEventListener("click", () => reveal("aliyah"));
+  genesisBtn?.addEventListener("click", () => {
+    api?.openGenesisFree?.();
+  });
+  todayBtn?.addEventListener("click", async () => {
+    await loadEntitlements();
+    reveal(hasLifetimeAccess() ? "aliyah" : "three");
+  });
   practiceBtn?.addEventListener("click", () => {
     api?.openPractice?.();
   });
-  summaryBtn?.addEventListener("click", () => {
+  summaryBtn?.addEventListener("click", async () => {
     if (!isLoggedIn()) {
       openAuthPanel();
       return;
     }
+    if (!(await requireLifetimeAccess())) return;
     api?.openReadingMap?.();
   });
   storyBtn?.addEventListener("click", () => {
     api?.openPracticeStory?.();
   });
-  weeklyFlashBtn?.addEventListener("click", () => {
+  weeklyFlashBtn?.addEventListener("click", async () => {
+    if (!isLoggedIn()) {
+      api?.openWeeklyFlash?.();
+      return;
+    }
+    if (!(await requireLifetimeAccess())) return;
     api?.openWeeklyFlash?.();
   });
-  verbPracticeBtn?.addEventListener("click", () => {
+  verbPracticeBtn?.addEventListener("click", async () => {
+    if (!isLoggedIn()) {
+      api?.openVerbPractice?.();
+      return;
+    }
+    if (!(await requireLifetimeAccess())) return;
     api?.openVerbPractice?.();
   });
 

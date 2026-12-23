@@ -6,3 +6,15 @@ verify_jwt = true
 
 [functions.practice-story]
 verify_jwt = true
+
+[functions.explain-word]
+verify_jwt = true
+
+[functions.polar-checkout]
+verify_jwt = true
+
+[functions.polar-claim]
+verify_jwt = true
+
+[functions.polar-webhook]
+verify_jwt = false

@@ -1,7 +1,7 @@
 // Supabase Edge Function: generate simple biblical practice sentences via Groq.
 // Secret required: GROQ_API_KEY
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireLifetimeUser } from "../_shared/entitlements.ts";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = "openai/gpt-oss-120b";
@@ -89,12 +89,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Supabase env not configured" }, 500);
     }
 
-    const supabase = createClient(supabaseUrl, supabaseAnon);
-    const { data: userData, error: userError } = await supabase.auth.getUser(jwt);
-    if (userError || !userData?.user) {
+    const access = await requireLifetimeUser(jwt);
+    if ("error" in access) {
       return jsonResponse(
-        { error: "Unauthorized", detail: userError?.message || "No user" },
-        401
+        { error: access.error, detail: access.detail },
+        access.status
       );
     }
 

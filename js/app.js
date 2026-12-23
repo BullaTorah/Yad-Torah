@@ -36,6 +36,20 @@ import {
   loadUserProfile
 } from "./core/profile.js";
 import {
+  claimPendingPolarOrders,
+  clearEntitlements,
+  hasLifetimeAccess,
+  loadEntitlements,
+  waitForLifetimeAccess
+} from "./core/entitlements.js";
+import {
+  hidePricingOverlay,
+  initPricingOverlay,
+  openPricingOverlay,
+  requireLifetimeAccess,
+  resumePendingCheckout
+} from "./ui/pricing-overlay.js";
+import {
   loadWordBank,
   clearWordBank,
   seedKnownWordsForLevel,
@@ -157,6 +171,7 @@ let currentAliyahNumber = 1;
 /** When set, loadReading uses this parasha's aliyot instead of today's calendar. */
 let customParashaAliyot = null;
 let customParashaTitle = null;
+let genesisChapter = null;
 let readingMode = "aliyah";
 let readingReady = false;
 let readingReadyResolvers = [];
@@ -201,6 +216,7 @@ function applyDisplayedVerses({
 }
 
 async function revealReading(mode) {
+  if (mode !== "genesis") genesisChapter = null;
   readingMode = mode === "three" ? "three" : "aliyah";
   const aliyahMs = setAliyahTabsUI(getActiveAliyahNumber(), { animate: true });
   const { entranceEndMs } = applyDisplayedVerses({
@@ -212,11 +228,30 @@ async function revealReading(mode) {
   hidePopup();
 }
 
+async function openGenesisFree(chapter = 1) {
+  genesisChapter = Math.min(3, Math.max(1, Number(chapter) || 1));
+  customParashaAliyot = null;
+  customParashaTitle = null;
+  sessionAliyahOverride = null;
+  await loadReading();
+  readingMode = "aliyah";
+  if (isHomeOpen()) {
+    await startReadingFromHome("genesis");
+  } else {
+    hidePopup();
+  }
+}
+
 async function openAliyahFromProgress({
   parashaName,
   aliyahNumber,
   aliyahRefs
 }) {
+  if (!hasLifetimeAccess()) {
+    await openPricingOverlay();
+    return;
+  }
+  genesisChapter = null;
   customParashaAliyot = Array.isArray(aliyahRefs)
     ? aliyahRefs.slice(0, 7)
     : null;
@@ -237,6 +272,7 @@ async function openAliyahFromProgress({
 }
 
 function clearCustomParasha() {
+  genesisChapter = null;
   customParashaAliyot = null;
   customParashaTitle = null;
 }
@@ -376,6 +412,7 @@ async function openPracticeFromHome() {
     openAuthPanel();
     return;
   }
+  if (!(await requireLifetimeAccess())) return;
   if (!shouldOfferDailyVocab()) {
     showWordBankPanel();
     return;
@@ -523,6 +560,12 @@ function initAliyahTabs() {
     tab.addEventListener("click", () => {
       if (i > currentAliyotCount) return;
 
+      if (genesisChapter) return;
+      if (!hasLifetimeAccess()) {
+        void openPricingOverlay();
+        return;
+      }
+
       if (i === getTodayAliyahNumber()) {
         sessionAliyahOverride = null;
       } else {
@@ -539,7 +582,9 @@ function initAliyahTabs() {
 }
 
 async function loadReading() {
-  if (loadInFlight) return loadInFlight;
+  if (loadInFlight) {
+    await loadInFlight;
+  }
 
   loadInFlight = loadReadingInner().finally(() => {
     loadInFlight = null;
@@ -584,7 +629,10 @@ async function loadReadingInner() {
     let aliyot;
     let title;
 
-    if (customParashaAliyot?.length) {
+    if (genesisChapter) {
+      aliyot = ["Genesis 1-3"];
+      title = "Genesis 1–3";
+    } else if (customParashaAliyot?.length) {
       aliyot = customParashaAliyot;
       title = customParashaTitle || "Parasha";
     } else {
@@ -696,6 +744,8 @@ async function handleAuthChange(session) {
       await mergeSettingsOnLogin();
       await loadWordBank();
       await loadReadingMap();
+      await loadEntitlements();
+      await claimPendingPolarOrders();
     } catch {
       /* keep local settings on sync failure */
     }
@@ -704,6 +754,8 @@ async function handleAuthChange(session) {
     clearWordBank();
     clearReadingMapCache();
     clearProfileCache();
+    clearEntitlements();
+    hidePricingOverlay();
   }
 
   await applySessionSettings();
@@ -803,6 +855,7 @@ async function bootstrap() {
       startReadingFromHome("three");
     }
   });
+  initPricingOverlay();
   initHomeOverlay({
     waitUntilReadingReady,
     revealReading,
@@ -810,6 +863,7 @@ async function bootstrap() {
     openPracticeStory: () => startPracticeStory(),
     openWeeklyFlash: () => openWeeklyFlashOverlay(),
     openVerbPractice: () => openVerbPracticeOverlay(),
+    openGenesisFree: () => openGenesisFree(1),
     openPlacement: () => openPlacementOverlay(),
     openWordBank: () => showWordBankPanel(),
     openReadingMap: () => showReadingMapOverlay(),
@@ -818,7 +872,7 @@ async function bootstrap() {
       // Ignore the initial home paint during startup (resume may be pending)
       if (!startupDone) return;
       clearReadingPosition();
-      const hadCustom = Boolean(customParashaAliyot);
+      const hadCustom = Boolean(customParashaAliyot) || Boolean(genesisChapter);
       clearCustomParasha();
       sessionAliyahOverride = null;
       if (hadCustom) void loadReading();
@@ -869,6 +923,10 @@ async function bootstrap() {
       readingMode === "three" && fullVerses.length > 3,
     shouldCountStreak: () => readingMode === "three",
     onContinue: () => {
+      if (!hasLifetimeAccess() && !genesisChapter) {
+        void openPricingOverlay();
+        return;
+      }
       readingMode = "aliyah";
       applyDisplayedVerses({ animate: false });
     },
@@ -910,10 +968,23 @@ async function bootstrap() {
       await mergeSettingsOnLogin();
       await loadWordBank();
       await loadReadingMap();
+      await loadEntitlements();
+      await claimPendingPolarOrders();
     } catch {
       /* guest fallback */
     }
   }
+
+  const checkoutState = new URLSearchParams(window.location.search).get("checkout");
+  if (checkoutState === "success" && isLoggedIn()) {
+    const unlocked = await waitForLifetimeAccess();
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete("checkout");
+    window.history.replaceState({}, "", clean.pathname + clean.search + clean.hash);
+    if (unlocked) refreshHomeOverlay();
+    else await openPricingOverlay();
+  }
+  await resumePendingCheckout();
 
   refreshHomeOverlay();
 

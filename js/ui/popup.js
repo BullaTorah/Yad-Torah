@@ -1,4 +1,5 @@
 import { isAuthConfigured, isLoggedIn } from "../core/auth.js";
+import { requireLifetimeAccess } from "./pricing-overlay.js";
 import {
   isWordSaved,
   isWordLearned,
@@ -497,6 +498,7 @@ function bindExplainButton(popup, word, senses, activeIndex, anchor) {
       openAuthPanel();
       return;
     }
+    if (!(await requireLifetimeAccess())) return;
 
     await runExplain(word, senses, activeIndex, anchor);
   });
