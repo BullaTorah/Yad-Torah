@@ -336,7 +336,8 @@ h1 {
   height: 3px;
   background: currentColor;
   pointer-events: none;
-  transition: top 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(0);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .home-cta:hover::after,
@@ -401,7 +402,7 @@ h1 {
 .walkthrough-next-btn:focus-visible::after,
 .walkthrough-back-btn:focus-visible::after,
 .walkthrough-skip-btn:focus-visible::after {
-  top: calc(1em + 0.7em + 6px);
+  transform: translateY(0.3em);
 }
 
 .popup-save-btn.saved {
@@ -466,6 +467,33 @@ h1 {
 .header-chrome .auth-text-btn,
 .header-chrome .auth-profile-btn {
   padding-right: 0;
+}
+
+.header-chrome .home-sign-in-btn {
+  padding: 2px 0 12px;
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--chrome-fg);
+}
+
+.header-chrome .home-sign-in-btn::after {
+  display: none;
+}
+
+.header-chrome .home-sign-up-btn {
+  padding: 2px 0 12px;
+  text-decoration: none;
+}
+
+.header-chrome .home-sign-up-btn::after {
+  display: block;
+  top: calc(1em + 6px);
+  height: 3px;
+}
+
+.header-chrome .home-sign-up-btn:hover::after,
+.header-chrome .home-sign-up-btn:focus-visible::after {
+  transform: translateY(3px);
 }
 
 #aliyah-info {
@@ -1047,6 +1075,11 @@ body.reading-animate.reading-loaded .verse-bulk-actions {
   pointer-events: none;
 }
 
+#difficultyTabs.is-guest .segment-tab {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 #difficultyTabs .segment-tab.active {
   background: var(--chrome-fg);
   color: var(--chrome-bg);
@@ -1579,7 +1612,7 @@ html.mobile-preview .popup-explain-he {
   flex-shrink: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 16px;
 }
 
 .auth-text-btn,
@@ -1643,6 +1676,10 @@ html.mobile-preview .popup-explain-he {
   font-size: 15px;
   padding: 12px 14px;
   cursor: pointer;
+}
+
+.auth-menu button[hidden] {
+  display: none !important;
 }
 
 .auth-menu button:hover {
@@ -1725,7 +1762,7 @@ html.mobile-preview .popup-explain-he {
 
 .confirm-welcome-cta:hover::after,
 .confirm-welcome-cta:focus-visible::after {
-  top: calc(1em + 9px);
+  transform: translateY(3px);
 }
 
 .auth-modal-backdrop,
@@ -2084,7 +2121,7 @@ html.mobile-preview .popup-explain-he {
 
 .reading-map-confirm-open:hover::after,
 .reading-map-confirm-open:focus-visible::after {
-  top: calc(1em + 9px);
+  transform: translateY(3px);
 }
 
 .reading-map-confirm-cancel {
@@ -2234,12 +2271,7 @@ html[data-theme="night-study"] .reading-map-book-title {
 
 .reading-map-book-bar:hover .reading-map-book-bar-track,
 .reading-map-book-bar:focus-visible .reading-map-book-bar-track {
-  background: color-mix(in srgb, var(--english-color) 14%, var(--learn-wash));
-}
-
-.reading-map-book-bar:hover .reading-map-book-bar-fill,
-.reading-map-book-bar:focus-visible .reading-map-book-bar-fill {
-  filter: brightness(1.12);
+  filter: brightness(1.06);
 }
 
 .reading-map-book-bar:focus-visible {
@@ -2250,9 +2282,9 @@ html[data-theme="night-study"] .reading-map-book-title {
 
 .reading-map-book-bar-track {
   height: 2.75rem;
-  background: var(--learn-wash);
+  background: #ffffff;
   overflow: hidden;
-  transition: background-color 0.15s ease;
+  transition: filter 0.15s ease, background-color 0.15s ease;
 }
 
 .reading-map-book-bar-fill {
@@ -2274,7 +2306,7 @@ html[data-theme="night-study"] .reading-map-book-title {
   font-family: var(--english-font);
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-color);
+  color: #1c1a14;
   text-transform: uppercase;
   pointer-events: none;
 }
@@ -2302,7 +2334,7 @@ html[data-theme="night-study"] .reading-map-book-title {
   font-family: var(--english-font);
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-color);
+  color: #1c1a14;
   text-align: left;
   text-transform: uppercase;
   pointer-events: none;
@@ -2342,7 +2374,7 @@ html[data-theme="night-study"] .reading-map-book-title {
   padding: 0;
   border: none;
   box-sizing: border-box;
-  background: var(--learn-wash);
+  background: #ffffff;
   cursor: pointer;
   transition: filter 0.15s ease, background-color 0.15s ease;
 }
@@ -2358,18 +2390,17 @@ html[data-theme="night-study"] .reading-map-book-title {
   z-index: 1;
 }
 
-.reading-map-aliyah-chunk.is-read {
-  background: var(--english-color);
+html[data-theme="night-study"] .reading-map-book-bar-label {
+  color: #1c1a14;
 }
 
-html[data-theme="night-study"] .reading-map-book-bar-label,
 html[data-theme="night-study"] .reading-map-parasha-name {
-  color: #e6d4a0;
+  color: #1c1a14;
 }
 
 html[data-theme="night-study"] .reading-map-book-bar:hover .reading-map-book-bar-track,
 html[data-theme="night-study"] .reading-map-book-bar:focus-visible .reading-map-book-bar-track {
-  background: color-mix(in srgb, var(--english-color) 22%, var(--learn-wash));
+  filter: brightness(1.06);
 }
 
 html[data-theme="night-study"] .reading-map-aliyah-col {
@@ -2379,6 +2410,54 @@ html[data-theme="night-study"] .reading-map-aliyah-col {
 html[data-theme="night-study"] .reading-map-aliyah-chunk:hover,
 html[data-theme="night-study"] .reading-map-aliyah-chunk:focus-visible {
   filter: brightness(1.18);
+}
+
+.find-mode-tabs {
+  display: flex;
+  gap: 0;
+  margin: 0 16px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--surface-fg) 12%, transparent);
+}
+
+.find-mode-tab {
+  flex: 1;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-family: var(--english-font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 10px 8px;
+  cursor: pointer;
+  color: var(--surface-muted);
+}
+
+.find-mode-tab.is-active {
+  color: var(--surface-fg);
+  border-bottom-color: var(--surface-fg);
+}
+
+.find-num-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+}
+
+.find-num-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--english-font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+html[data-theme="night-study"] .find-mode-tab.is-active,
+html[data-theme="night-study"] .find-num-cell {
+  color: #e6d4a0;
 }
 
 .reading-map-cell {
@@ -3377,13 +3456,9 @@ html.is-resuming body {
   z-index: 9000;
   display: flex;
   flex-direction: column;
-  background: var(--page-bg);
+  background: #1a1814;
   color: var(--text-color);
-  padding:
-    max(20px, env(safe-area-inset-top))
-    max(24px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom))
-    max(24px, env(safe-area-inset-left));
+  padding: 0;
   box-sizing: border-box;
   /* Lock the page; this overlay is the only scroll surface on home */
   overflow: hidden;
@@ -3397,6 +3472,72 @@ html.is-resuming body {
 .home-overlay.is-dismissing {
   opacity: 0;
   pointer-events: none;
+}
+
+.home-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.home-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  margin:
+    max(3.5rem, calc(env(safe-area-inset-top) + 2.6rem))
+    max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.home-box {
+  width: 100%;
+  max-width: 35rem;
+  margin: 0 auto;
+  padding: 3rem 4.5rem;
+  background: var(--page-bg);
+  box-sizing: border-box;
+}
+
+.home-box-intro {
+  padding-top: 4.5rem;
+  padding-bottom: 1rem;
+}
+
+.home-overlay:not(.is-logged-in) .home-box-nav {
+  padding-top: 1rem;
+}
+
+.home-box-chrome {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
+  overflow: visible;
 }
 
 body.home-dismissed .home-overlay {
@@ -3438,37 +3579,62 @@ body.home-open {
 }
 
 .home-overlay-chrome {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  flex-shrink: 0;
-  /* Match home content block so Sign in lines up with its right edge */
-  width: 100%;
-  max-width: 36rem;
-  margin: 0 auto;
-  z-index: 1;
+  width: min(35rem, calc(100% - 3rem));
+  margin: 0;
+  padding: max(1rem, env(safe-area-inset-top)) 0 0;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.home-overlay-chrome > * {
+  pointer-events: auto;
 }
 
 .home-overlay-chrome-end {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-end;
   gap: 16px;
   margin-left: auto;
   flex-shrink: 0;
 }
 
-/* Compact chrome link — not the tall CTA underline treatment */
+/* Compact chrome link — Sign up uses the same bar underline as the main home links */
 .home-overlay-chrome .home-sign-in-btn,
 .home-overlay-chrome .home-walkthrough-btn {
-  padding: 6px 0;
+  padding: 2px 0 12px;
   line-height: 1.2;
+  font-weight: 400;
 }
 
 .home-overlay-chrome .home-sign-in-btn::after,
 .home-overlay-chrome .home-walkthrough-btn::after {
   display: none;
+}
+
+.home-overlay-chrome .home-sign-up-btn {
+  padding: 2px 0 12px;
+  text-decoration: none;
+}
+
+.home-overlay-chrome .home-sign-up-btn::after {
+  display: block;
+  top: calc(1em + 6px);
+  height: 3px;
+}
+
+.home-overlay-chrome .home-sign-up-btn:hover::after,
+.home-overlay-chrome .home-sign-up-btn:focus-visible::after {
+  transform: translateY(3px);
 }
 
 .home-walkthrough-btn {
@@ -3666,8 +3832,11 @@ body.home-open {
 }
 
 .home-overlay-chrome .home-profile-btn {
-  padding: 6px 0;
-  color: var(--english-color);
+  padding: 2px 0 12px;
+  color: var(--text-color);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.2;
 }
 
 .home-overlay-main {
@@ -3677,10 +3846,10 @@ body.home-open {
   flex-direction: column;
   justify-content: safe center;
   align-items: center;
-  max-width: var(--text-col);
+  max-width: 35rem;
   width: 100%;
   margin: 0 auto;
-  padding-bottom: 8vh;
+  padding-bottom: 0;
   text-align: left;
   overflow-x: hidden;
   overflow-y: auto;
@@ -3691,6 +3860,7 @@ body.home-open {
 }
 
 /* One content block: centered on the page, left-aligned inside */
+.home-kicker,
 .home-logo,
 .home-headline,
 .home-lead,
@@ -3698,8 +3868,36 @@ body.home-open {
 .home-actions,
 .home-loading-hint {
   width: 100%;
-  max-width: 36rem;
+  max-width: 100%;
   box-sizing: border-box;
+}
+
+.home-kicker {
+  position: relative;
+  min-height: 1.4em;
+  margin: 5rem 0 3rem;
+  padding: 0;
+  font-family: var(--english-font);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  color: var(--english-color);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.home-kicker-phrase {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.home-kicker-phrase.is-active {
+  opacity: 1;
 }
 
 .home-logo {
@@ -3707,6 +3905,37 @@ body.home-open {
   margin: 0 0 1rem;
   padding: 0;
   text-align: left;
+}
+
+.home-logo-nav {
+  display: none;
+}
+
+.home-overlay.is-logged-in .home-box-intro {
+  display: none;
+}
+
+.home-overlay.is-logged-in .home-logo-nav {
+  display: block;
+  margin: 1.5rem 0 5rem;
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-color);
+  text-align: center;
+  text-transform: uppercase;
+  animation: portion-title-in 1s ease forwards;
+}
+
+.home-overlay.is-logged-in .home-box-nav {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-overlay.is-logged-in .home-logo-nav {
+    letter-spacing: 0.06em;
+    animation: none;
+  }
 }
 
 .home-headline {
@@ -3734,9 +3963,52 @@ body.home-open {
   text-align: left;
 }
 
-/* Keep the last sentence together so “Track” isn’t orphaned on the prior line */
-.home-lead-last {
+.home-lead-try-keep {
   white-space: nowrap;
+}
+
+.home-lead-try {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 0 0.75em;
+  padding: 0 1.05em 0 0;
+  border: none;
+  background: none;
+  font-family: var(--english-font);
+  font-size: 15px;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  vertical-align: baseline;
+}
+
+.home-lead-try::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0.7em;
+  height: 0.4em;
+  transform: translateY(-50%) rotate(-90deg);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    0 0.025em,
+    0.35em 0.025em;
+  background-size: 0.35em 0.35em, 0.35em 0.35em;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.home-lead-try:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .home-progress {
@@ -3857,11 +4129,13 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
 .home-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 0;
+  justify-content: stretch;
+  justify-items: center;
+  column-gap: 2rem;
   row-gap: 24px;
   align-items: start;
   width: 100%;
-  max-width: 36rem;
+  max-width: 100%;
   margin-top: 1.5rem;
   box-sizing: border-box;
 }
@@ -3872,15 +4146,18 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  width: 100%;
+  width: max-content;
+  max-width: 100%;
 }
 
 .home-actions-label {
-  margin: 0 0 2px;
+  margin: 0 0 0.7rem;
   font-family: var(--english-font);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-align: left;
   text-transform: uppercase;
   color: var(--english-color);
 }
@@ -3897,7 +4174,7 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
 
 .home-actions .home-cta:hover::after,
 .home-actions .home-cta:focus-visible::after {
-  top: calc(1em + 9px);
+  transform: translateY(3px);
 }
 
 .home-cta-tertiary {
@@ -3910,13 +4187,15 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
 
 #homePracticeBtn[hidden],
 #homeStoryBtn[hidden],
-#homeWeeklyFlashBtn[hidden] {
+#homeWeeklyFlashBtn[hidden],
+#homePricingBtn[hidden] {
   display: none !important;
 }
 
 @media (max-width: 520px) {
   .home-actions {
     grid-template-columns: 1fr;
+    justify-items: center;
     gap: 20px;
   }
 }
@@ -3926,17 +4205,44 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
     /* Use dynamic viewport so mobile browser chrome doesn’t clip scroll */
     height: 100dvh;
     max-height: 100dvh;
-    padding-top: max(44px, calc(env(safe-area-inset-top) + 20px));
+    padding: 0;
+  }
+
+  .home-stage {
+    margin:
+      max(3.15rem, calc(env(safe-area-inset-top) + 2.4rem))
+      max(0.9rem, env(safe-area-inset-right))
+      max(0.9rem, env(safe-area-inset-bottom))
+      max(0.9rem, env(safe-area-inset-left));
+    padding: 0;
+  }
+
+  .home-overlay-chrome {
+    width: min(35rem, calc(100% - 1.8rem));
+  }
+
+  .home-box {
+    padding: 3rem;
+  }
+
+  .home-box-intro {
+    padding-top: 4.5rem;
+    padding-bottom: 1rem;
+  }
+
+  .home-overlay:not(.is-logged-in) .home-box-nav {
+    padding-top: 1rem;
   }
 
   .home-overlay-main {
     /* Prefer top-aligned scrollable stack on short phones */
     justify-content: flex-start;
-    padding-top: 2.75rem;
-    padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+    padding-top: 1.25rem;
+    padding-bottom: 0;
   }
 
   .home-overlay-chrome,
+  .home-kicker,
   .home-logo,
   .home-headline,
   .home-lead,
@@ -3958,10 +4264,10 @@ html[data-theme="night-study"] .home-progress .torah-progress-meta {
   .home-lead {
     font-size: 1rem;
   }
-}
 
-html.mobile-preview .home-headline-break {
-  display: block;
+  .home-kicker {
+    margin-top: 5rem;
+  }
 }
 
 /* Keep the phone frame when home locks body layout.
@@ -3984,7 +4290,11 @@ html.mobile-preview .home-overlay {
   inset: 0;
   height: auto;
   max-height: none;
-  padding-top: 44px;
+  padding: 0;
+}
+
+html.mobile-preview .home-headline-break {
+  display: block;
 }
 
 .home-loading-hint {
@@ -4059,6 +4369,10 @@ body:has(#readingFeedback:not([hidden]):not(.is-gone)) {
 
 @media (prefers-reduced-motion: reduce) {
   .reading-feedback {
+    transition: none;
+  }
+
+  .home-kicker-phrase {
     transition: none;
   }
 }
@@ -4733,19 +5047,10 @@ html.mobile-preview body.home-open .header-chrome .theme-control-mobile {
   display: none;
 }
 
-.home-access-badge {
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: var(--english-color);
-  letter-spacing: 0.04em;
-}
-
 .pricing-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9200;
+  z-index: 11000;
   display: flex;
   align-items: flex-end;
   justify-content: center;

@@ -300,6 +300,31 @@ function heatNormalize(values) {
 /**
  * Aggregated stats for progress bars + Books → Parashot → Aliyot heat map.
  */
+/** Accent mix: `step` percent per visit, capped at 100%. */
+export function visitAccentPercent(visits, step = 10) {
+  const n = Math.max(0, Number(visits) || 0);
+  const s = Math.max(0, Number(step) || 0);
+  return Math.min(100, n * s);
+}
+
+/** Session opens across a parasha’s aliyot. */
+export function parashaVisitCount(aliyot) {
+  return (aliyot || []).reduce(
+    (sum, row) => sum + (Number(row?.weight) || 0),
+    0
+  );
+}
+
+/** Session opens across every aliyah in a book. */
+export function bookVisitCount(stats, bookId) {
+  if (!stats) return 0;
+  const list = stats.parashotByBook?.[bookId] || [];
+  return list.reduce(
+    (sum, p) => sum + parashaVisitCount(stats.aliyotByParasha?.[p.name]),
+    0
+  );
+}
+
 export function getReadingMapStats() {
   /** @type {Map<string, number>} */
   const bookWeight = new Map(TORAH_BOOKS.map((b) => [b.id, 0]));

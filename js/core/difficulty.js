@@ -27,7 +27,9 @@ export const TORAH_PROGRESS_SECTIONS = [
 
 export function shouldHideWord(rank, level) {
   if (level === 0) return false;
-  return rank <= level;
+  const n = Number(rank);
+  if (!Number.isFinite(n) || n <= 0) return false;
+  return n <= level;
 }
 
 /**

@@ -2,11 +2,14 @@ import { stripSefariaArtifacts } from "../core/lookup.js";
 import { resolveWord } from "../core/lexicon.js";
 import { tokenizeHebrewVerse } from "../core/tokenize.js";
 import { isWordLearned, onLearnedWordsChange } from "../core/word-bank.js";
+import { shouldHideWord } from "../core/difficulty.js";
+import { isLoggedIn } from "../core/auth.js";
 import { initVerseBulkActions } from "./verse-bulk-actions.js";
 // createVerseBulkActions — How did you do? panel hidden for now
 
 let currentTitle = "";
 let globalVerses = [];
+let currentDifficulty = 200;
 let learnedRerenderBound = false;
 
 const HEBREW_ONES = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט"];
@@ -47,6 +50,13 @@ function toHebrewNumeral(num) {
   return result;
 }
 
+function shouldHideUnderline(el) {
+  if (!isLoggedIn() && el.closest("#content")) {
+    return shouldHideWord(el.dataset.rank, currentDifficulty);
+  }
+  return isWordLearned(el.dataset.strongs);
+}
+
 /** Sync underlines to Known set without rebuilding the DOM (keeps popup anchors). */
 export function syncKnownUnderlines() {
   document
@@ -54,7 +64,7 @@ export function syncKnownUnderlines() {
       "#content .word[data-strongs], #dailyVocabList .word[data-strongs], #practiceStoryHebrew .word[data-strongs]"
     )
     .forEach((el) => {
-      el.classList.toggle("no-highlight", isWordLearned(el.dataset.strongs));
+      el.classList.toggle("no-highlight", shouldHideUnderline(el));
     });
 }
 
@@ -118,9 +128,10 @@ function initVerseNumInteraction() {
   content.addEventListener("pointercancel", restoreTouchedVerseNums);
 }
 
-export function setRenderState({ title, verses }) {
+export function setRenderState({ title, verses, difficulty }) {
   if (title !== undefined) currentTitle = title;
   if (verses !== undefined) globalVerses = verses;
+  if (difficulty !== undefined) currentDifficulty = difficulty;
 }
 
 export function getGlobalVerses() {
@@ -154,6 +165,7 @@ function renderHebrew(verse, {
       tokenIndex: index + 1,
       strongs: tokenMeta?.strongs ?? null
     });
+    const rank = sense.rank ?? tokenMeta?.sense?.rank ?? null;
     const tokenStrongs = String(sense.strongs || tokenMeta?.strongs || "").replace(
       /\D/g,
       ""
@@ -174,11 +186,13 @@ function renderHebrew(verse, {
         tokenPlain.includes(forceSurfacePlain) ||
         forceSurfacePlain.includes(tokenPlain));
     const isTarget = Boolean(isTargetByStrongs || isTargetBySurface);
-    // Underline = not yet Known; Known words are plain (personalized)
+    // Signed-in underlines follow Known words. Guests follow the chosen level.
     const hide =
       forceId || forceSurfacePlain
         ? !isTarget
-        : isWordLearned(sense.strongs || tokenMeta?.strongs);
+        : !isLoggedIn()
+          ? shouldHideWord(rank, currentDifficulty)
+          : isWordLearned(sense.strongs || tokenMeta?.strongs);
 
     const el = document.createElement("span");
     const forceMode = Boolean(forceId || forceSurfacePlain);
@@ -200,6 +214,7 @@ function renderHebrew(verse, {
     if (sense.strongs || tokenMeta?.strongs || (isTarget && forceId)) {
       el.dataset.strongs = sense.strongs || tokenMeta?.strongs || forceId;
     }
+    if (rank != null) el.dataset.rank = String(rank);
     const segments =
       (Array.isArray(sense.segments) && sense.segments.length
         ? sense.segments

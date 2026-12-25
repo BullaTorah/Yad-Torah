@@ -163,11 +163,6 @@ export function hideWeeklyFlashOverlay() {
 let ensureReady = null;
 
 export async function openWeeklyFlashOverlay() {
-  if (!isLoggedIn()) {
-    openAuthPanel();
-    return;
-  }
-
   const { panel, stage, done } = els();
   if (!panel) return;
 
@@ -215,6 +210,10 @@ export function initWeeklyFlashOverlay(options = {}) {
   knowBtn?.addEventListener("click", async () => {
     const card = setSnapshot?.cards?.[index];
     if (!card || card.known) return;
+    if (!isLoggedIn()) {
+      openAuthPanel();
+      return;
+    }
     knowBtn.disabled = true;
     try {
       const beforeIndex = index;
@@ -225,7 +224,6 @@ export function initWeeklyFlashOverlay(options = {}) {
     } catch (err) {
       knowBtn.disabled = false;
       if (/sign in/i.test(err?.message || "")) {
-        hideWeeklyFlashOverlay();
         openAuthPanel();
         return;
       }

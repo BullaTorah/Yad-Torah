@@ -185,7 +185,8 @@ function getHomeStartRect() {
     [
       document.getElementById("homeThreeBtn"),
       document.getElementById("homeTodayBtn"),
-      document.getElementById("homeSignInBtn")
+      document.getElementById("homeSignInBtn"),
+      document.getElementById("homeSignUpBtn")
     ],
     { padX: 8, padTop: 8, padBottom: 8 }
   );

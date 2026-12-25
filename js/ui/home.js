@@ -21,7 +21,12 @@ import {
 import { shouldAutoOpenWalkthrough } from "../core/walkthrough.js";
 import { openAuthPanel } from "./auth-panel.js";
 import { openWalkthrough } from "./walkthrough-overlay.js";
-import { syncDifficultyTabsFromKnown } from "./slider.js";
+import {
+  syncDifficultyTabsFromKnown,
+  setDifficulty,
+  getCurrentDifficulty,
+  GUEST_DIFFICULTY
+} from "./slider.js";
 import {
   getIsPatron,
   hasLifetimeAccess,
@@ -33,11 +38,19 @@ let api = null;
 let revealing = false;
 let difficultyEntranceTimer = null;
 let difficultyCountRaf = null;
+let kickerTimer = null;
+let kickerIndex = 0;
+
+const KICKER_HOLD_MS = 2400;
+const KICKER_FADE_MS = 550;
 
 function els() {
   return {
     overlay: document.getElementById("homeOverlay"),
+    bgVideo: document.getElementById("homeBgVideo"),
+    kicker: document.getElementById("homeKicker"),
     signInBtn: document.getElementById("homeSignInBtn"),
+    signUpBtn: document.getElementById("homeSignUpBtn"),
     upgradeBtn: document.getElementById("homeUpgradeBtn"),
     accessBadge: document.getElementById("homeAccessBadge"),
     authBar: document.getElementById("homeAuthBar"),
@@ -54,8 +67,9 @@ function els() {
     progressFill: document.getElementById("homeProgressFill"),
     progressMarkers: document.getElementById("homeProgressMarkers"),
     threeBtn: document.getElementById("homeThreeBtn"),
-    genesisBtn: document.getElementById("homeGenesisBtn"),
+    tryItBtn: document.getElementById("homeTryItBtn"),
     todayBtn: document.getElementById("homeTodayBtn"),
+    findBtn: document.getElementById("homeFindBtn"),
     pricingBtn: document.getElementById("homePricingBtn"),
     practiceBtn: document.getElementById("homePracticeBtn"),
     summaryBtn: document.getElementById("homeSummaryBtn"),
@@ -118,32 +132,166 @@ export function isHomeOpen() {
   return document.body.classList.contains("home-open");
 }
 
+let applyingHistory = false;
+
+function homeHistoryUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("read");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function readHistoryUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("read", "1");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function writeViewHistory(view, mode, extra = {}) {
+  const state = { yadView: view, ...extra };
+  const href = view === "read" ? readHistoryUrl() : homeHistoryUrl();
+  if (mode === "push") window.history.pushState(state, "", href);
+  else window.history.replaceState(state, "", href);
+}
+
+function viewFromLocation() {
+  return new URLSearchParams(window.location.search).get("read") === "1"
+    ? "read"
+    : "home";
+}
+
+function goHomeFromReader() {
+  if (isHomeOpen()) return;
+  if (window.history.state?.fromHome) {
+    window.history.back();
+    return;
+  }
+  showHomeOverlay();
+  writeViewHistory("home", "push");
+}
+
+function onHistoryPop() {
+  applyingHistory = true;
+  try {
+    if (viewFromLocation() === "read") {
+      if (isHomeOpen()) dismissHomeImmediately();
+    } else if (!isHomeOpen()) {
+      showHomeOverlay();
+    }
+  } finally {
+    applyingHistory = false;
+  }
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function startHomeVideo() {
+  const { bgVideo } = els();
+  if (!bgVideo) return;
+  if (prefersReducedMotion()) {
+    bgVideo.pause();
+    return;
+  }
+  const play = bgVideo.play();
+  if (play && typeof play.catch === "function") play.catch(() => {});
+}
+
+function stopHomeVideo() {
+  const { bgVideo } = els();
+  if (!bgVideo) return;
+  bgVideo.pause();
+}
+
+function kickerPhrases() {
+  const { kicker } = els();
+  return kicker ? [...kicker.querySelectorAll(".home-kicker-phrase")] : [];
+}
+
+function stopHomeKicker() {
+  if (kickerTimer) {
+    window.clearTimeout(kickerTimer);
+    kickerTimer = null;
+  }
+}
+
+function showKickerPhrase(index) {
+  const phrases = kickerPhrases();
+  phrases.forEach((phrase, i) => {
+    phrase.classList.toggle("is-active", i === index);
+  });
+}
+
+function scheduleKickerAdvance() {
+  stopHomeKicker();
+  const phrases = kickerPhrases();
+  if (phrases.length < 2 || !document.body.classList.contains("home-open")) return;
+
+  kickerTimer = window.setTimeout(() => {
+    const fadeMs = prefersReducedMotion() ? 0 : KICKER_FADE_MS;
+    showKickerPhrase(-1);
+    kickerTimer = window.setTimeout(() => {
+      kickerIndex = (kickerIndex + 1) % phrases.length;
+      showKickerPhrase(kickerIndex);
+      scheduleKickerAdvance();
+    }, fadeMs);
+  }, KICKER_HOLD_MS);
+}
+
+function startHomeKicker() {
+  stopHomeKicker();
+  const phrases = kickerPhrases();
+  if (!phrases.length) return;
+
+  kickerIndex = 0;
+  showKickerPhrase(-1);
+  const fadeIn = () => {
+    showKickerPhrase(0);
+    scheduleKickerAdvance();
+  };
+
+  if (prefersReducedMotion()) {
+    fadeIn();
+    return;
+  }
+
+  kickerTimer = window.setTimeout(fadeIn, 40);
+}
+
 export function showHomeOverlay() {
   const { overlay } = els();
   document.body.classList.add("home-open");
   document.body.classList.remove("home-dismissed");
+  fadeOutToken += 1;
   if (overlay) {
     overlay.hidden = false;
     overlay.classList.remove("is-dismissing");
   }
   api?.onShowHome?.();
   refreshHomeChrome();
+  startHomeKicker();
+  startHomeVideo();
   if (api?.isReadingReady?.()) {
     setHomeReadingReady(true);
+  }
+  if (!applyingHistory && viewFromLocation() === "read") {
+    writeViewHistory("home", "push");
   }
 }
 
 function setCtasEnabled(enabled) {
   const {
     threeBtn,
+    tryItBtn,
     todayBtn,
+    findBtn,
     practiceBtn,
     summaryBtn,
     storyBtn,
     weeklyFlashBtn,
     verbPracticeBtn
   } = els();
-  [threeBtn, todayBtn].forEach((btn) => {
+  [threeBtn, tryItBtn, todayBtn, findBtn].forEach((btn) => {
     if (btn && !btn.hidden) btn.disabled = !enabled;
   });
   if (practiceBtn && !practiceBtn.hidden) {
@@ -165,7 +313,7 @@ function setCtasEnabled(enabled) {
 
 export function setHomeReadingReady(ready) {
   const { loadingHint } = els();
-  if (loadingHint) loadingHint.hidden = ready;
+  if (loadingHint) loadingHint.hidden = true;
   if (!revealing) setCtasEnabled(ready);
 }
 
@@ -344,7 +492,9 @@ function closeHomeAuthMenu() {
 
 async function refreshHomeChrome() {
   const {
+    overlay,
     signInBtn,
+    signUpBtn,
     upgradeBtn,
     accessBadge,
     authBar,
@@ -357,6 +507,7 @@ async function refreshHomeChrome() {
     progressMarkers,
     practiceBtn,
     summaryBtn,
+    pricingBtn,
     storyBtn,
     weeklyFlashBtn,
     verbPracticeBtn
@@ -364,7 +515,10 @@ async function refreshHomeChrome() {
   const difficulty = difficultyProgressEls();
   const loggedIn = isLoggedIn();
 
+  overlay?.classList.toggle("is-logged-in", loggedIn);
+
   if (signInBtn) signInBtn.hidden = loggedIn;
+  if (signUpBtn) signUpBtn.hidden = loggedIn;
   if (authBar) authBar.hidden = !loggedIn;
 
   let lifetime = false;
@@ -403,6 +557,7 @@ async function refreshHomeChrome() {
   // Practice tools stay visible; click handlers gate on login / word bank
   if (practiceBtn) practiceBtn.hidden = false;
   if (summaryBtn) summaryBtn.hidden = false;
+  if (pricingBtn) pricingBtn.hidden = loggedIn;
   // Practice story — hidden for now (feature kept for soon)
   if (storyBtn) storyBtn.hidden = true;
   if (weeklyFlashBtn) {
@@ -423,7 +578,10 @@ async function refreshHomeChrome() {
     }
     if (progress) progress.hidden = true;
     if (difficulty.progress) difficulty.progress.hidden = true;
-    syncDifficultyTabsFromKnown(0);
+    setDifficulty(getCurrentDifficulty(), {
+      persist: false,
+      rerender: false
+    });
     maybeAutoOpenWalkthrough();
     return;
   }
@@ -476,8 +634,13 @@ async function refreshHomeChrome() {
   }
 }
 
+let fadeOutToken = 0;
+
 function fadeOutOverlay() {
   const { overlay } = els();
+  stopHomeKicker();
+  stopHomeVideo();
+  const token = ++fadeOutToken;
   return new Promise((resolve) => {
     if (!overlay) {
       document.body.classList.remove("home-open");
@@ -487,7 +650,15 @@ function fadeOutOverlay() {
     }
 
     overlay.classList.add("is-dismissing");
+    let finished = false;
     const finish = () => {
+      if (finished) return;
+      finished = true;
+      // Back may have reopened home before the fade timeout fires.
+      if (token !== fadeOutToken || !overlay.classList.contains("is-dismissing")) {
+        resolve();
+        return;
+      }
       document.body.classList.remove("home-open");
       document.body.classList.add("home-dismissed");
       overlay.classList.remove("is-dismissing");
@@ -507,12 +678,15 @@ async function reveal(mode) {
   setCtasEnabled(false);
 
   const { loadingHint } = els();
-  if (loadingHint) loadingHint.hidden = false;
+  if (loadingHint) loadingHint.hidden = true;
 
   try {
     await api.waitUntilReadingReady();
     await api.revealReading(mode);
     await fadeOutOverlay();
+    if (!applyingHistory && !isHomeOpen()) {
+      writeViewHistory("read", "push", { fromHome: true });
+    }
   } finally {
     revealing = false;
     setCtasEnabled(true);
@@ -528,12 +702,16 @@ export function startReadingFromHome(mode = "three") {
 /** Hide home with no animation (used when resuming a saved reading position). */
 export function dismissHomeImmediately() {
   const { overlay } = els();
+  fadeOutToken += 1;
+  stopHomeKicker();
+  stopHomeVideo();
   document.body.classList.remove("home-open");
   document.body.classList.add("home-dismissed");
   if (overlay) {
     overlay.hidden = true;
     overlay.classList.remove("is-dismissing");
   }
+  if (!applyingHistory) writeViewHistory("read", "replace");
   void refreshHomeChrome();
 }
 
@@ -542,6 +720,7 @@ export function initHomeOverlay(handlers) {
   const {
     overlay,
     signInBtn,
+    signUpBtn,
     upgradeBtn,
     accessBadge,
     profileBtn,
@@ -551,8 +730,9 @@ export function initHomeOverlay(handlers) {
     signOutBtn,
     walkthroughBtn,
     threeBtn,
-    genesisBtn,
+    tryItBtn,
     todayBtn,
+    findBtn,
     practiceBtn,
     summaryBtn,
     pricingBtn,
@@ -568,16 +748,22 @@ export function initHomeOverlay(handlers) {
     document.body.classList.remove("home-open");
     document.body.classList.add("home-dismissed");
     overlay.hidden = true;
+    writeViewHistory("read", "replace");
   } else {
     showHomeOverlay();
     setHomeReadingReady(false);
+    writeViewHistory("home", "replace");
   }
 
+  window.addEventListener("popstate", onHistoryPop);
+
   signInBtn?.addEventListener("click", () => openAuthPanel());
+  signUpBtn?.addEventListener("click", () => openAuthPanel("signup"));
   upgradeBtn?.addEventListener("click", () => {
     void openPricingOverlay();
   });
   accessBadge?.addEventListener("click", () => {
+    closeHomeAuthMenu();
     void openPricingOverlay();
   });
   pricingBtn?.addEventListener("click", () => {
@@ -620,12 +806,15 @@ export function initHomeOverlay(handlers) {
     openWalkthrough({ fromStart: true });
   });
   threeBtn?.addEventListener("click", () => reveal("three"));
-  genesisBtn?.addEventListener("click", () => {
-    api?.openGenesisFree?.();
+  tryItBtn?.addEventListener("click", () => {
+    reveal("three");
   });
   todayBtn?.addEventListener("click", async () => {
     await loadEntitlements();
     reveal(hasLifetimeAccess() ? "aliyah" : "three");
+  });
+  findBtn?.addEventListener("click", () => {
+    api?.openFind?.();
   });
   practiceBtn?.addEventListener("click", () => {
     api?.openPractice?.();
@@ -641,20 +830,10 @@ export function initHomeOverlay(handlers) {
   storyBtn?.addEventListener("click", () => {
     api?.openPracticeStory?.();
   });
-  weeklyFlashBtn?.addEventListener("click", async () => {
-    if (!isLoggedIn()) {
-      api?.openWeeklyFlash?.();
-      return;
-    }
-    if (!(await requireLifetimeAccess())) return;
+  weeklyFlashBtn?.addEventListener("click", () => {
     api?.openWeeklyFlash?.();
   });
-  verbPracticeBtn?.addEventListener("click", async () => {
-    if (!isLoggedIn()) {
-      api?.openVerbPractice?.();
-      return;
-    }
-    if (!(await requireLifetimeAccess())) return;
+  verbPracticeBtn?.addEventListener("click", () => {
     api?.openVerbPractice?.();
   });
 
@@ -666,7 +845,7 @@ export function initHomeOverlay(handlers) {
   });
 
   document.getElementById("siteLogo")?.addEventListener("click", () => {
-    showHomeOverlay();
+    goHomeFromReader();
     refreshHomeChrome();
   });
 

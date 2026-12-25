@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Yad Torah</title>
 
-<link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/styles.css?v=book-visit-gutter" />
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600&display=swap" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&display=swap" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&display=swap" rel="stylesheet" />
@@ -35,7 +35,10 @@
 <body class="home-open">
 
 <div id="homeOverlay" class="home-overlay" role="dialog" aria-labelledby="homeHeadline" aria-modal="true">
-  <div class="home-overlay-chrome text-column">
+  <video id="homeBgVideo" class="home-bg-video" muted loop playsinline preload="metadata" poster="media/yadtorah-bg.png" aria-hidden="true">
+    <source src="media/yadtorah-bg.mp4" type="video/mp4" />
+  </video>
+  <div class="home-overlay-chrome">
     <div class="theme-menu theme-control-mobile">
       <button type="button" class="theme-menu-toggle" aria-expanded="false" aria-haspopup="true" aria-controls="themeMenuPanelHome">Theme</button>
       <div id="themeMenuPanelHome" class="theme-menu-panel" hidden role="group" aria-label="Appearance">
@@ -49,16 +52,17 @@
         </label>
       </div>
     </div>
-    <div class="home-overlay-chrome-end">
+    <div class="home-overlay-chrome-end home-box-chrome">
       <button type="button" id="homeWalkthroughBtn" class="home-walkthrough-btn" hidden>How it works</button>
       <button type="button" id="homeUpgradeBtn" class="home-sign-in-btn" hidden>Upgrade</button>
-      <button type="button" id="homeAccessBadge" class="home-access-badge" hidden></button>
-      <button type="button" id="homeSignInBtn" class="home-sign-in-btn">Sign in</button>
+      <button type="button" id="homeSignInBtn" class="home-sign-in-btn">Log in</button>
+      <button type="button" id="homeSignUpBtn" class="home-sign-in-btn home-sign-up-btn">Sign up</button>
       <div id="homeAuthBar" class="home-auth-bar" hidden>
         <button type="button" id="homeProfileBtn" class="auth-profile-btn home-profile-btn" aria-haspopup="true" aria-expanded="false">
           <span id="homeProfileName"></span>
         </button>
         <div id="homeAuthMenu" class="auth-menu" hidden role="menu">
+          <button type="button" id="homeAccessBadge" role="menuitem" hidden>Lifetime</button>
           <button type="button" id="homeProgressBtn" role="menuitem">Summary</button>
           <button type="button" id="homeWordBankBtn" role="menuitem">Practice words</button>
           <button type="button" id="homeSignOutBtn" role="menuitem">Sign out</button>
@@ -66,42 +70,53 @@
       </div>
     </div>
   </div>
+  <div class="home-stage">
   <div class="home-overlay-main">
-    <div class="site-logo home-logo">YAD TORAH</div>
-    <h1 id="homeHeadline" class="home-headline">You can read <br class="home-headline-break" />the Torah.</h1>
-    <p class="home-lead">Start with a few verses a day. Feel more and more comfortable. <span class="home-lead-last">Track your progress.</span></p>
-    <p id="homeStreak" class="home-streak" hidden></p>
-    <div id="homeProgress" class="home-progress torah-progress" hidden>
-      <div class="home-progress-label">
-        <span>Words you know</span>
-        <span id="homeProgressMeta" class="torah-progress-meta"></span>
-      </div>
-      <div class="home-progress-track torah-progress-track" aria-hidden="true">
-        <div id="homeProgressMarkers" class="torah-progress-markers"></div>
-        <div id="homeProgressFill" class="home-progress-fill torah-progress-fill"></div>
-      </div>
-    </div>
-    <div class="home-actions">
-      <div class="home-actions-col home-actions-reading">
-        <p class="home-actions-label">Read</p>
-        <button type="button" id="homeThreeBtn" class="home-cta home-cta-primary">Read three verses</button>
-        <button type="button" id="homeGenesisBtn" class="home-cta home-cta-secondary">Genesis 1–3</button>
-        <button type="button" id="homeTodayBtn" class="home-cta home-cta-secondary">Today’s portion</button>
-      </div>
-      <div class="home-actions-col home-actions-practice">
-        <p class="home-actions-label">Practice</p>
-        <button type="button" id="homeWeeklyFlashBtn" class="home-cta home-cta-weekly">First 10 words</button>
-        <button type="button" id="homeVerbPracticeBtn" class="home-cta home-cta-verbs">Practice verbs</button>
-        <button type="button" id="homePracticeBtn" class="home-cta home-cta-tertiary">Practice words</button>
-        <button type="button" id="homeStoryBtn" class="home-cta home-cta-story" hidden>Practice story</button>
-      </div>
-      <div class="home-actions-col home-actions-info">
-        <p class="home-actions-label">Info</p>
-        <button type="button" id="homeSummaryBtn" class="home-cta home-cta-summary">Summary</button>
-        <button type="button" id="homePricingBtn" class="home-cta home-cta-summary">Pricing</button>
+    <div class="home-box home-box-intro">
+      <div class="site-logo home-logo">YAD TORAH</div>
+      <h1 id="homeHeadline" class="home-headline">You can read <br class="home-headline-break" />the Torah.</h1>
+      <p class="home-lead">It only takes a few hundred words to start meaningfully reading the Torah for <span class="home-lead-try-keep">yourself. <button type="button" id="homeTryItBtn" class="home-lead-try">Try it</button></span></p>
+      <p id="homeStreak" class="home-streak" hidden></p>
+      <div id="homeProgress" class="home-progress torah-progress" hidden>
+        <div class="home-progress-label">
+          <span>Words you know</span>
+          <span id="homeProgressMeta" class="torah-progress-meta"></span>
+        </div>
+        <div class="home-progress-track torah-progress-track" aria-hidden="true">
+          <div id="homeProgressMarkers" class="torah-progress-markers"></div>
+          <div id="homeProgressFill" class="home-progress-fill torah-progress-fill"></div>
+        </div>
       </div>
     </div>
-    <p id="homeLoadingHint" class="home-loading-hint" hidden>Loading today’s reading…</p>
+    <div class="home-box home-box-nav">
+      <div class="site-logo home-logo home-logo-nav">YAD TORAH</div>
+      <div class="home-actions">
+        <div class="home-actions-col home-actions-reading">
+          <p class="home-actions-label">Read</p>
+          <button type="button" id="homeThreeBtn" class="home-cta home-cta-primary">Read 3 verses</button>
+          <button type="button" id="homeTodayBtn" class="home-cta home-cta-secondary">Today’s portion</button>
+          <button type="button" id="homeFindBtn" class="home-cta home-cta-find">Find a portion</button>
+        </div>
+        <div class="home-actions-col home-actions-practice">
+          <p class="home-actions-label">Practice</p>
+          <button type="button" id="homeWeeklyFlashBtn" class="home-cta home-cta-weekly">First 10 words</button>
+          <button type="button" id="homeVerbPracticeBtn" class="home-cta home-cta-verbs">Practice verbs</button>
+          <button type="button" id="homePracticeBtn" class="home-cta home-cta-tertiary">Practice words</button>
+          <button type="button" id="homeStoryBtn" class="home-cta home-cta-story" hidden>Practice story</button>
+        </div>
+        <div class="home-actions-col home-actions-info">
+          <p class="home-actions-label">Track</p>
+          <button type="button" id="homeSummaryBtn" class="home-cta home-cta-summary">Summary</button>
+          <button type="button" id="homePricingBtn" class="home-cta home-cta-summary">Pricing</button>
+        </div>
+      </div>
+      <p id="homeKicker" class="home-kicker" aria-live="polite">
+        <span class="home-kicker-phrase">Read a few verses</span>
+        <span class="home-kicker-phrase">Practice most common words</span>
+        <span class="home-kicker-phrase">Track your progress</span>
+      </p>
+    </div>
+  </div>
   </div>
 </div>
 
@@ -110,6 +125,7 @@
     <div class="header-chrome">
       <button type="button" id="siteLogo" class="site-logo" aria-label="Home">YAD TORAH</button>
       <div class="header-chrome-end">
+        <button type="button" id="readerFindBtn" class="home-sign-in-btn">Find</button>
         <div class="theme-menu theme-control-mobile">
           <button type="button" class="theme-menu-toggle" aria-expanded="false" aria-haspopup="true" aria-controls="themeMenuPanelHeader">Theme</button>
           <div id="themeMenuPanelHeader" class="theme-menu-panel" hidden role="group" aria-label="Appearance">
@@ -124,7 +140,8 @@
           </div>
         </div>
         <div id="authBar" hidden>
-          <button type="button" id="authSignInBtn" class="auth-text-btn">Sign in</button>
+          <button type="button" id="authSignInBtn" class="home-sign-in-btn">Log in</button>
+          <button type="button" id="authSignUpBtn" class="home-sign-in-btn home-sign-up-btn">Sign up</button>
           <button type="button" id="authProfileBtn" class="auth-profile-btn" hidden aria-haspopup="true" aria-expanded="false">
             <span id="authProfileName"></span>
           </button>
@@ -278,6 +295,30 @@
   </div>
 </div>
 
+<div id="findPanel" class="reading-map-panel" hidden>
+  <div class="reading-map-backdrop" data-find-close></div>
+  <div class="reading-map-card" role="dialog" aria-label="Find a portion">
+    <button type="button" class="reading-map-close" data-find-close aria-label="Close">×</button>
+    <div class="find-mode-tabs" role="tablist" aria-label="Find by">
+      <button type="button" id="findModePortion" class="find-mode-tab is-active" role="tab" aria-selected="true">Portion</button>
+      <button type="button" id="findModeVerse" class="find-mode-tab" role="tab" aria-selected="false">Verse</button>
+    </div>
+    <div class="reading-map-heat-head">
+      <button type="button" id="findBackBtn" class="reading-map-back-btn" hidden aria-label="Back"></button>
+      <span id="findTitle" class="reading-map-book-title" hidden></span>
+    </div>
+    <div id="findHeat" class="reading-map-heat reading-map-heat-books" aria-label="Torah finder"></div>
+    <div id="findConfirm" class="reading-map-confirm" hidden>
+      <div class="reading-map-confirm-backdrop" data-find-confirm-cancel></div>
+      <div class="reading-map-confirm-card" role="dialog" aria-labelledby="findConfirmLabel">
+        <p id="findConfirmLabel" class="reading-map-confirm-label"></p>
+        <button type="button" id="findConfirmOpen" class="home-cta reading-map-confirm-open">Open</button>
+        <button type="button" class="reading-map-confirm-cancel" data-find-confirm-cancel>Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="readingMapPanel" class="reading-map-panel" hidden>
   <div class="reading-map-backdrop" data-reading-map-close></div>
   <div class="reading-map-card" role="dialog" aria-label="Summary">
@@ -353,7 +394,7 @@
         <label for="placementUsername">Choose a username</label>
         <input type="text" id="placementUsername" name="username" autocomplete="username" maxlength="40" placeholder="Username" />
       </div>
-      <button type="button" id="placementContinueBtn" class="placement-continue-btn">Read three verses</button>
+      <button type="button" id="placementContinueBtn" class="placement-continue-btn">Read 3 verses</button>
     </div>
   </div>
 </div>

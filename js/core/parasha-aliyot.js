@@ -47,8 +47,15 @@ const ORDER = [
 /** @type {Map<string, string[]>} */
 const cache = new Map();
 
-function lastVerseOfChapter(book, chapter) {
+export function lastVerseOfChapter(book, chapter) {
   return CHAPTER_LENGTHS[book]?.[chapter] || 1;
+}
+
+/** Number of chapters in a Torah book (Hebrew numbering). */
+export function chapterCountForBook(book) {
+  const chapters = CHAPTER_LENGTHS[book];
+  if (!chapters) return 0;
+  return Object.keys(chapters).length;
 }
 
 /** Total verses in a Torah book (Hebrew chapter lengths). */

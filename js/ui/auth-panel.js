@@ -23,6 +23,7 @@ function getElements() {
   return {
     bar: document.getElementById("authBar"),
     signInBtn: document.getElementById("authSignInBtn"),
+    signUpBtn: document.getElementById("authSignUpBtn"),
     profileBtn: document.getElementById("authProfileBtn"),
     profileName: document.getElementById("authProfileName"),
     menu: document.getElementById("authMenu"),
@@ -242,7 +243,7 @@ function showModalMessage(text) {
 }
 
 function updateAuthUI() {
-  const { bar, signInBtn, profileBtn, profileName } = getElements();
+  const { bar, signInBtn, signUpBtn, profileBtn, profileName } = getElements();
 
   if (!bar) return;
 
@@ -254,7 +255,8 @@ function updateAuthUI() {
   bar.hidden = false;
 
   if (isLoggedIn()) {
-    signInBtn.hidden = true;
+    if (signInBtn) signInBtn.hidden = true;
+    if (signUpBtn) signUpBtn.hidden = true;
     profileBtn.hidden = false;
     profileName.textContent = getProfileFirstName();
     profileBtn.setAttribute(
@@ -262,7 +264,8 @@ function updateAuthUI() {
       `Signed in as ${getUser()?.email || "user"}`
     );
   } else {
-    signInBtn.hidden = false;
+    if (signInBtn) signInBtn.hidden = false;
+    if (signUpBtn) signUpBtn.hidden = false;
     profileBtn.hidden = true;
     if (profileName) profileName.textContent = "";
     closeMenu();
@@ -311,6 +314,7 @@ export function initAuthPanel(options = {}) {
 
   const {
     signInBtn,
+    signUpBtn,
     profileBtn,
     menu,
     modal,
@@ -331,6 +335,7 @@ export function initAuthPanel(options = {}) {
   } = getElements();
 
   signInBtn?.addEventListener("click", () => openModal("signin"));
+  signUpBtn?.addEventListener("click", () => openModal("signup"));
 
   profileBtn?.addEventListener("click", (e) => {
     e.stopPropagation();

@@ -7,7 +7,10 @@ export async function requireLifetimeUser(jwt: string) {
     return { error: "Supabase env not configured", status: 500 as const };
   }
 
-  const supabase = createClient(supabaseUrl, supabaseAnon);
+  const supabase = createClient(supabaseUrl, supabaseAnon, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
   const { data: userData, error: userError } = await supabase.auth.getUser(jwt);
   if (userError || !userData?.user) {
     return {
@@ -17,20 +20,19 @@ export async function requireLifetimeUser(jwt: string) {
     };
   }
 
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) {
-    return { error: "Service role not configured", status: 500 as const };
-  }
-
-  const admin = createClient(supabaseUrl, serviceKey);
-  const { data: profile, error: profileError } = await admin
+  // Read the caller's own row. Users may select access_tier, but cannot update it.
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("access_tier")
     .eq("id", userData.user.id)
     .maybeSingle();
 
   if (profileError) {
-    return { error: "Could not load access", status: 500 as const };
+    return {
+      error: "Could not load access",
+      detail: profileError.message,
+      status: 500 as const
+    };
   }
 
   if (profile?.access_tier !== "lifetime") {

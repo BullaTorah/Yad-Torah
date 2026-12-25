@@ -81,7 +81,7 @@ function showResult(level) {
   if (continueBtn) {
     continueBtn.textContent = needsUsername && !isLoggedIn()
       ? "Create account"
-      : "Read three verses";
+      : "Read 3 verses";
   }
 }
 

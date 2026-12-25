@@ -3,6 +3,9 @@ import {
   getReadingMapStats,
   loadReadingMap,
   onReadingMapChange,
+  bookVisitCount,
+  parashaVisitCount,
+  visitAccentPercent,
   TORAH_BOOKS
 } from "../core/reading-map.js";
 import { parashotForBook, ALIYOT_PER_PARASHA } from "../core/torah-parashot.js";
@@ -102,23 +105,19 @@ function paintBookBars(stats) {
   }
 
   heat.className = "reading-map-heat reading-map-heat-books";
-  const byBook = Object.fromEntries(
-    (stats.byBook || []).map((b) => [b.id, b])
-  );
   heat.innerHTML =
     aliyahColsHtml({ visible: false }) +
     TORAH_BOOKS.map((book) => {
       const list = stats.parashotByBook[book.id] || [];
       const opened = list.filter((p) => p.weight > 0).length;
       const total = list.length || 1;
-      const row = byBook[book.id];
-      const progress = Math.min(1, Math.max(0, Number(row?.progress) || 0));
+      const visits = bookVisitCount(stats, book.id);
+      const mix = visitAccentPercent(visits, 1);
+      const lineStyle = `background:color-mix(in srgb, var(--accent) ${mix}%, #ffffff)`;
       return `
     <button type="button" class="reading-map-book-bar" data-book="${escapeHtml(book.id)}"
       aria-label="${escapeHtml(book.id)}, ${opened} of ${total} parashot">
-      <div class="reading-map-book-bar-track" aria-hidden="true">
-        <div class="reading-map-book-bar-fill" style="width:100%;opacity:${progress.toFixed(4)}"></div>
-      </div>
+      <div class="reading-map-book-bar-track" aria-hidden="true" style="${lineStyle}"></div>
       <span class="reading-map-book-bar-label">
         <span>${escapeHtml(book.id)}</span>
         <span class="reading-map-bar-meta">${opened} / ${total}</span>
@@ -142,23 +141,21 @@ function paintParashaBars(stats, bookId) {
     .map((p) => {
       const name = p.name;
       const aliyot = stats.aliyotByParasha[name] || [];
+      const visits = parashaVisitCount(aliyot);
+      const mix = visitAccentPercent(visits);
+      const lineStyle = `background:color-mix(in srgb, var(--accent) ${mix}%, #ffffff)`;
       const chunks = Array.from({ length: ALIYOT_PER_PARASHA }, (_, i) => {
         const row = aliyot[i] || {
           number: i + 1,
-          weight: 0,
-          progress: 0
+          weight: 0
         };
-        const progress = Math.min(
-          1,
-          Math.max(0, Number(row.progress) || (row.weight > 0 ? 1 : 0))
-        );
-        const on = progress > 0;
+        const opened = Number(row.weight) > 0;
         return `
-        <button type="button" class="reading-map-aliyah-chunk${on ? " is-read" : ""}"
+        <button type="button" class="reading-map-aliyah-chunk"
           data-parasha="${escapeHtml(name)}"
           data-aliyah="${row.number}"
-          style="${on ? `opacity:${progress.toFixed(4)}` : ""}"
-          aria-label="${escapeHtml(name)} aliyah ${row.number}${on ? ", opened" : ""}"></button>`;
+          style="${lineStyle}"
+          aria-label="${escapeHtml(name)} aliyah ${row.number}${opened ? ", opened" : ""}"></button>`;
       }).join("");
 
       return `

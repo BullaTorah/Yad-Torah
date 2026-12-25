@@ -82,7 +82,8 @@ import {
 import {
   initSlider,
   setDifficulty,
-  getCurrentDifficulty
+  getCurrentDifficulty,
+  GUEST_DIFFICULTY
 } from "./ui/slider.js";
 import { initPopupHandlers, showPopup, hidePopup } from "./ui/popup.js";
 import {
@@ -101,6 +102,10 @@ import {
   showReadingMapOverlay,
   hideReadingMapOverlay
 } from "./ui/reading-map-overlay.js";
+import {
+  initFindOverlay,
+  showFindOverlay
+} from "./ui/find-overlay.js";
 import {
   initDailyVocabOverlay,
   showDailyVocabLoading,
@@ -245,7 +250,8 @@ async function openGenesisFree(chapter = 1) {
 async function openAliyahFromProgress({
   parashaName,
   aliyahNumber,
-  aliyahRefs
+  aliyahRefs,
+  verseRef
 }) {
   if (!hasLifetimeAccess()) {
     await openPricingOverlay();
@@ -268,6 +274,14 @@ async function openAliyahFromProgress({
     await startReadingFromHome("aliyah");
   } else {
     hidePopup();
+    applyDisplayedVerses({ animate: false, trackOpen: true });
+  }
+
+  if (verseRef) {
+    await nextFrames();
+    scrollToVerseRef(verseRef);
+    await nextFrames();
+    scrollToVerseRef(verseRef);
   }
 }
 
@@ -409,7 +423,7 @@ async function finishResume(resume) {
 
 async function openPracticeFromHome() {
   if (!isLoggedIn()) {
-    openAuthPanel();
+    showWordBankPanel();
     return;
   }
   if (!(await requireLifetimeAccess())) return;
@@ -686,7 +700,9 @@ async function loadReadingInner() {
 
     const difficulty = sliderInitialized
       ? getCurrentDifficulty()
-      : resolveStoredDifficulty(getUserDifficulty(0), 0);
+      : isLoggedIn()
+        ? resolveStoredDifficulty(getUserDifficulty(0), 0)
+        : GUEST_DIFFICULTY;
 
     if (!sliderInitialized) {
       initSlider(difficulty);
@@ -717,10 +733,12 @@ async function applySessionSettings() {
   isDiaspora = getUserDiaspora(true);
   setDiasporaTabsUI(isDiaspora);
 
-  const difficulty = resolveStoredDifficulty(getUserDifficulty(0), 0);
+  const difficulty = isLoggedIn()
+    ? resolveStoredDifficulty(getUserDifficulty(0), 0)
+    : GUEST_DIFFICULTY;
 
   if (sliderInitialized) {
-    setDifficulty(difficulty, { persist: false });
+    setDifficulty(difficulty, { persist: false, rerender: true });
   }
 
   setAliyahTabsUI(null, { animate: false });
@@ -809,6 +827,12 @@ async function bootstrap() {
   initReadingMapOverlay({
     onOpenAliyah: (opts) => openAliyahFromProgress(opts)
   });
+  initFindOverlay({
+    onOpenAliyah: (opts) => openAliyahFromProgress(opts)
+  });
+  document.getElementById("readerFindBtn")?.addEventListener("click", () => {
+    showFindOverlay();
+  });
   initPracticeStoryOverlay({
     loadStory: async () => {
       let learned = 0;
@@ -867,6 +891,7 @@ async function bootstrap() {
     openPlacement: () => openPlacementOverlay(),
     openWordBank: () => showWordBankPanel(),
     openReadingMap: () => showReadingMapOverlay(),
+    openFind: () => showFindOverlay(),
     isReadingReady: () => readingReady,
     onShowHome: () => {
       // Ignore the initial home paint during startup (resume may be pending)
@@ -980,7 +1005,7 @@ async function bootstrap() {
     const unlocked = await waitForLifetimeAccess();
     const clean = new URL(window.location.href);
     clean.searchParams.delete("checkout");
-    window.history.replaceState({}, "", clean.pathname + clean.search + clean.hash);
+    window.history.replaceState(window.history.state, "", clean.pathname + clean.search + clean.hash);
     if (unlocked) refreshHomeOverlay();
     else await openPricingOverlay();
   }

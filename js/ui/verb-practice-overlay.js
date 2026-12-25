@@ -1,4 +1,3 @@
-import { isLoggedIn } from "../core/auth.js";
 import { explainWord } from "../core/explain-word.js";
 import {
   VERB_TENSES,
@@ -13,7 +12,6 @@ import {
   loadVerbExplainCache,
   lookupVerbExplanation
 } from "../core/verb-explain-cache.js";
-import { openAuthPanel } from "./auth-panel.js";
 import { hidePopup } from "./popup.js";
 
 let bound = false;
@@ -365,11 +363,6 @@ export function hideVerbPracticeOverlay() {
 }
 
 export async function openVerbPracticeOverlay() {
-  if (!isLoggedIn()) {
-    openAuthPanel();
-    return;
-  }
-
   const { panel, stage, done, picker } = els();
   if (!panel) return;
 

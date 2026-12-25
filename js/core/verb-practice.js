@@ -1,3 +1,4 @@
+import { isLoggedIn } from "./auth.js";
 import { listLearnedStrongs } from "./word-bank.js";
 
 export const VERB_PRACTICE_SIZE = 10;
@@ -70,10 +71,13 @@ export function getVerbTense(id) {
   return VERB_TENSES.find((t) => t.id === id) || null;
 }
 
-/** Forms for one tense among the user's known lemmas. */
+/** Forms for one tense among the user's known lemmas. Guests can try common verbs. */
 export function listFormsForKnownVerbs(tenseId, learned = listLearnedStrongs()) {
   const byStrongs = indexData?.byStrongs || {};
-  const learnedSet = new Set((learned || []).map(strongsKey).filter(Boolean));
+  let learnedSet = new Set((learned || []).map(strongsKey).filter(Boolean));
+  if (!learnedSet.size && !isLoggedIn()) {
+    learnedSet = new Set(Object.keys(byStrongs).map(strongsKey).filter(Boolean));
+  }
   const out = [];
   for (const id of learnedSet) {
     const forms = byStrongs[id];
