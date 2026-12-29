@@ -6,7 +6,11 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:5173",
   "http://localhost:5173",
   "http://127.0.0.1:9876",
-  "http://localhost:9876"
+  "http://localhost:9876",
+  "http://127.0.0.1:9877",
+  "http://localhost:9877",
+  "http://127.0.0.1:9878",
+  "http://localhost:9878"
 ];
 
 export function polarApiBase() {

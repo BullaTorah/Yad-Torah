@@ -18,11 +18,22 @@ export async function startPolarCheckout(product) {
   });
 
   if (error) {
-    throw new Error(error.message || "Could not start checkout.");
+    throw new Error(await checkoutErrorMessage(error, data));
   }
   if (!data?.url) {
     throw new Error(data?.error || "Could not start checkout.");
   }
 
   window.location.assign(data.url);
+}
+
+async function checkoutErrorMessage(error, data) {
+  if (data?.error) return String(data.error);
+  try {
+    const body = await error?.context?.json?.();
+    if (body?.error) return String(body.error);
+  } catch {
+    /* use fallback */
+  }
+  return error?.message || "Could not start checkout.";
 }

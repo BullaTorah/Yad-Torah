@@ -32,8 +32,19 @@ async function grantAccess(
   };
   if (polarCustomerId) patch.polar_customer_id = polarCustomerId;
 
-  const { error } = await admin.from("profiles").update(patch).eq("id", userId);
+  const { data: updated, error } = await admin
+    .from("profiles")
+    .update(patch)
+    .eq("id", userId)
+    .select("id");
   if (error) throw error;
+  if (!updated?.length) {
+    const { error: insertError } = await admin.from("profiles").insert({
+      id: userId,
+      ...patch
+    });
+    if (insertError) throw insertError;
+  }
 
   if (product === "patron") {
     const { data: existing } = await admin
@@ -106,7 +117,13 @@ Deno.serve(async (req) => {
 
   if (existing?.status === "applied") return textResponse(202);
 
-  let userId = externalId || existing?.user_id || null;
+  const uuidOk = (value: string | null | undefined) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      String(value || "")
+    );
+
+  let userId =
+    (uuidOk(externalId) ? externalId : null) || existing?.user_id || null;
   if (!userId && email) {
     const { data: matched } = await admin.rpc("user_id_for_confirmed_email", {
       p_email: email

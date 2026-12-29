@@ -28,6 +28,7 @@ import {
   GUEST_DIFFICULTY
 } from "./slider.js";
 import {
+  canUseFullReading,
   getIsPatron,
   hasLifetimeAccess,
   loadEntitlements
@@ -811,7 +812,7 @@ export function initHomeOverlay(handlers) {
   });
   todayBtn?.addEventListener("click", async () => {
     await loadEntitlements();
-    reveal(hasLifetimeAccess() ? "aliyah" : "three");
+    reveal(canUseFullReading() ? "aliyah" : "three");
   });
   findBtn?.addEventListener("click", () => {
     api?.openFind?.();

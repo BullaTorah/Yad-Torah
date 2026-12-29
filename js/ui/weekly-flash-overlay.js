@@ -1,4 +1,3 @@
-import { isLoggedIn } from "../core/auth.js";
 import {
   ensureWeeklyFlashSet,
   getWeeklyFlashLabel,
@@ -210,10 +209,6 @@ export function initWeeklyFlashOverlay(options = {}) {
   knowBtn?.addEventListener("click", async () => {
     const card = setSnapshot?.cards?.[index];
     if (!card || card.known) return;
-    if (!isLoggedIn()) {
-      openAuthPanel();
-      return;
-    }
     knowBtn.disabled = true;
     try {
       const beforeIndex = index;

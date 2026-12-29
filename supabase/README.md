@@ -77,7 +77,7 @@ Until the function is deployed with a key, the practice overlay shows a configur
 Checkout and webhooks run in Edge Functions. Do not put Polar secrets in `js/config.js`.
 
 1. Apply [006_polar_entitlements.sql](migrations/006_polar_entitlements.sql) only when you explicitly want the new columns/tables. It is additive.
-2. In Polar sandbox, create two one-time products: Lifetime $19 and Lifetime + Gift License $49.
+2. In Polar sandbox, create two one-time products: Lifetime $18 and Lifetime + Gift License $36.
 3. Create an organization access token.
 4. Add webhook `https://<project-ref>.supabase.co/functions/v1/polar-webhook` for `order.paid`.
 5. Set secrets and deploy:

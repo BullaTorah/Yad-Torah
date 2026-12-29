@@ -38,7 +38,7 @@ import {
 import {
   claimPendingPolarOrders,
   clearEntitlements,
-  hasLifetimeAccess,
+  canUseFullReading,
   loadEntitlements,
   waitForLifetimeAccess
 } from "./core/entitlements.js";
@@ -254,7 +254,7 @@ async function openAliyahFromProgress({
   aliyahRefs,
   verseRef
 }) {
-  if (!hasLifetimeAccess()) {
+  if (!canUseFullReading()) {
     await openPricingOverlay();
     return;
   }
@@ -576,7 +576,7 @@ function initAliyahTabs() {
       if (i > currentAliyotCount) return;
 
       if (genesisChapter) return;
-      if (!hasLifetimeAccess()) {
+      if (!canUseFullReading()) {
         void openPricingOverlay();
         return;
       }
@@ -782,6 +782,7 @@ async function handleAuthChange(session) {
   refreshWordBankPanel();
   refreshHomeOverlay();
   loadReading();
+  if (session) await resumePendingCheckout();
 }
 
 async function bootstrap() {
@@ -950,7 +951,7 @@ async function bootstrap() {
       readingMode === "three" && fullVerses.length > 3,
     shouldCountStreak: () => readingMode === "three",
     onContinue: () => {
-      if (!hasLifetimeAccess() && !genesisChapter) {
+      if (!canUseFullReading() && !genesisChapter) {
         void openPricingOverlay();
         return;
       }

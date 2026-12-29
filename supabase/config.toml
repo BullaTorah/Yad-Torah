@@ -16,5 +16,8 @@ verify_jwt = true
 [functions.polar-claim]
 verify_jwt = true
 
+[functions.polar-gift]
+verify_jwt = true
+
 [functions.polar-webhook]
 verify_jwt = false

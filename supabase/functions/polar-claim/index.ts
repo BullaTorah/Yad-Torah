@@ -21,8 +21,19 @@ async function grantAccess(
   };
   if (polarCustomerId) patch.polar_customer_id = polarCustomerId;
 
-  const { error } = await admin.from("profiles").update(patch).eq("id", userId);
+  const { data: updated, error } = await admin
+    .from("profiles")
+    .update(patch)
+    .eq("id", userId)
+    .select("id");
   if (error) throw error;
+  if (!updated?.length) {
+    const { error: insertError } = await admin.from("profiles").insert({
+      id: userId,
+      ...patch
+    });
+    if (insertError) throw insertError;
+  }
 
   if (product === "patron") {
     const { data: existing } = await admin
@@ -57,7 +68,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Supabase env not configured" }, 500);
     }
 
-    const supabase = createClient(supabaseUrl, supabaseAnon);
+    const supabase = createClient(supabaseUrl, supabaseAnon, {
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
     const { data: userData, error: userError } = await supabase.auth.getUser(jwt);
     const user = userData?.user;
     if (userError || !user) {

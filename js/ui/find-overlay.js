@@ -329,8 +329,11 @@ export function initFindOverlay(options = {}) {
     if (!pendingOpen) return;
     const snapshot = pendingOpen;
     hideFindOverlay();
-    const { requireLifetimeAccess } = await import("./pricing-overlay.js");
-    if (!(await requireLifetimeAccess())) return;
+    const { isLoggedIn } = await import("../core/auth.js");
+    if (isLoggedIn()) {
+      const { requireLifetimeAccess } = await import("./pricing-overlay.js");
+      if (!(await requireLifetimeAccess())) return;
+    }
     pendingOpen = snapshot;
     void openPending();
   });

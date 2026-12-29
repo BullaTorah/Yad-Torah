@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Yad Torah</title>
 
-<link rel="stylesheet" href="css/styles.css?v=book-visit-gutter" />
+<link rel="stylesheet" href="css/styles.css?v=polar-gift" />
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600&display=swap" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&display=swap" rel="stylesheet" />
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&display=swap" rel="stylesheet" />
@@ -546,17 +546,22 @@
       </article>
       <article class="pricing-card">
         <h3>Lifetime</h3>
-        <p class="pricing-price">$19</p>
+        <p class="pricing-price">$18</p>
         <p>Full Torah, Summary, practice tools, and Explain.</p>
         <button type="button" id="pricingLifetimeBtn" class="home-cta">Buy lifetime</button>
       </article>
       <article class="pricing-card">
         <h3>Lifetime + Gift License</h3>
-        <p class="pricing-price">$49</p>
+        <p class="pricing-price">$36</p>
         <p>Lifetime access, plus one extra license to give away.</p>
         <button type="button" id="pricingPatronBtn" class="home-cta">Buy gift license</button>
       </article>
     </div>
+    <form id="pricingGiftForm" class="pricing-gift" hidden>
+      <label for="pricingGiftEmail">Give your extra license</label>
+      <input type="email" id="pricingGiftEmail" name="gift-email" autocomplete="email" required placeholder="friend@example.com" />
+      <button type="submit" id="pricingGiftBtn" class="home-cta">Give license</button>
+    </form>
   </div>
 </div>
 

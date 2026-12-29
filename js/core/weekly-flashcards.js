@@ -12,6 +12,25 @@ import {
 const STORAGE_KEY = "torah-reader:weekly-flashcards";
 export const WEEKLY_SET_SIZE = 10;
 
+/** In-memory only. Guests can rotate through words this visit; nothing is saved. */
+let guestSession = null;
+
+function getGuestSession() {
+  if (!guestSession) {
+    guestSession = {
+      strongs: [],
+      known: new Set(),
+      rotatedCount: 0
+    };
+  }
+  return guestSession;
+}
+
+function isSessionKnown(id) {
+  if (isWordLearned(id)) return true;
+  return Boolean(!isLoggedIn() && guestSession?.known.has(id));
+}
+
 function strongsKey(value) {
   const id = normalizeStrongs(value);
   if (!id) return "";
@@ -90,7 +109,7 @@ export function pickNextWeeklyStrongs(count = WEEKLY_SET_SIZE, exclude = []) {
   for (const row of ranked) {
     const id = strongsKey(row?.strongs);
     if (!id || seen.has(id) || blocked.has(id)) continue;
-    if (isWordLearned(id)) continue;
+    if (isSessionKnown(id)) continue;
     if (!entryFromStrongs(id)) continue;
     seen.add(id);
     out.push(id);
@@ -104,6 +123,7 @@ export function getWeeklyFlashState() {
 }
 
 export function clearWeeklyFlashState() {
+  guestSession = null;
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -113,7 +133,11 @@ export function clearWeeklyFlashState() {
 
 /** Home / overlay label: first batch vs rolling next 10. */
 export function getWeeklyFlashLabel(learnedCount = getLearnedWordsCount()) {
-  if (!isLoggedIn()) return "First 10 words";
+  if (!isLoggedIn()) {
+    return (Number(guestSession?.rotatedCount) || 0) > 0
+      ? "Next 10 words"
+      : "First 10 words";
+  }
   if ((Number(learnedCount) || 0) > 0) return "Next 10 words";
   const state = readState();
   if ((Number(state?.setIndex) || 1) > 1 || (Number(state?.rotatedCount) || 0) > 0) {
@@ -129,34 +153,18 @@ export function getWeeklyFlashLabel(learnedCount = getLearnedWordsCount()) {
  * @returns {{ strongs: string[], knownInSet: string[], setIndex: number, rotatedCount: number, complete: boolean, knownCount: number, cards: object[] }}
  */
 export function ensureWeeklyFlashSet() {
-  // Guests always start at the first 10 common words. The saved rotation
-  // belongs to the signed-in account and must not leak after logout.
-  if (!isLoggedIn()) {
-    const rankedReady = getTahotRankedFrequency().length > 0;
-    const strongs = rankedReady ? pickNextWeeklyStrongs(WEEKLY_SET_SIZE, []) : [];
-    const cards = strongs
-      .map((id) => {
-        const entry = entryFromStrongs(id);
-        if (!entry) return null;
-        return {
-          ...entry,
-          known: false
-        };
-      })
-      .filter(Boolean);
-    return {
-      strongs,
-      knownInSet: [],
-      setIndex: 1,
-      rotatedCount: 0,
-      cards,
-      ready: rankedReady,
-      complete: rankedReady && cards.length === 0,
-      knownCount: 0
-    };
-  }
-
-  const prev = readState();
+  // Guests keep a this-visit rotation only. Reload starts again at rank 1.
+  // The saved account rotation must not leak after logout.
+  const guest = !isLoggedIn();
+  const session = guest ? getGuestSession() : null;
+  const prev = guest
+    ? {
+        strongs: session.strongs,
+        knownInSet: [],
+        setIndex: 1,
+        rotatedCount: session.rotatedCount
+      }
+    : readState();
   const setIndex = Math.max(1, Number(prev?.setIndex) || 1);
   const rotatedCount = Math.max(0, Number(prev?.rotatedCount) || 0);
   const rankedReady = getTahotRankedFrequency().length > 0;
@@ -165,7 +173,7 @@ export function ensureWeeklyFlashSet() {
   const seen = new Set();
   for (const id of prev?.strongs || []) {
     if (!id || seen.has(id)) continue;
-    if (isWordLearned(id)) continue;
+    if (isSessionKnown(id)) continue;
     if (!entryFromStrongs(id)) continue;
     seen.add(id);
     kept.push(id);
@@ -183,8 +191,11 @@ export function ensureWeeklyFlashSet() {
     setIndex,
     rotatedCount
   };
-  // Never persist an empty wipe while frequency data is still loading
-  if (strongs.length || (rankedReady && prev?.strongs?.length)) {
+  if (guest) {
+    session.strongs = strongs;
+    session.rotatedCount = rotatedCount;
+  } else if (strongs.length || (rankedReady && prev?.strongs?.length)) {
+    // Never persist an empty wipe while frequency data is still loading
     writeState(state);
   }
 
@@ -214,11 +225,16 @@ export function isWeeklySetComplete() {
 }
 
 export async function markWeeklyCardKnown(strongs) {
-  if (!isLoggedIn()) {
-    throw new Error("Sign in to save Known words.");
-  }
   const id = strongsKey(strongs);
   if (!id) return ensureWeeklyFlashSet();
+
+  if (!isLoggedIn()) {
+    const session = getGuestSession();
+    session.known.add(id);
+    session.strongs = session.strongs.filter((item) => item !== id);
+    session.rotatedCount = (Number(session.rotatedCount) || 0) + 1;
+    return ensureWeeklyFlashSet();
+  }
 
   const entry = entryFromStrongs(id);
   await markWordLearned({

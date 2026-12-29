@@ -26,7 +26,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "POLAR_ACCESS_TOKEN not set" }, 503);
     }
 
-    const supabase = createClient(supabaseUrl, supabaseAnon);
+    const supabase = createClient(supabaseUrl, supabaseAnon, {
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
     const { data: userData, error: userError } = await supabase.auth.getUser(jwt);
     if (userError || !userData?.user) {
       return jsonResponse({ error: "Unauthorized" }, 401);

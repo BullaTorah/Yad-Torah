@@ -5117,6 +5117,32 @@ html.mobile-preview body.home-open .header-chrome .theme-control-mobile {
   color: var(--text-color);
 }
 
+.pricing-gift {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid color-mix(in srgb, var(--english-color) 25%, transparent);
+}
+
+.pricing-gift[hidden] {
+  display: none;
+}
+
+.pricing-gift label {
+  color: var(--text-color);
+}
+
+.pricing-gift input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--english-color) 35%, transparent);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+}
+
 @media (min-width: 720px) {
   .pricing-overlay {
     align-items: center;

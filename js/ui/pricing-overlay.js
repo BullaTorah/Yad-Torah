@@ -1,7 +1,9 @@
 import { isLoggedIn } from "../core/auth.js";
 import { startPolarCheckout } from "../core/billing.js";
 import {
+  getGiftCredits,
   getIsPatron,
+  giveGiftLicense,
   hasLifetimeAccess,
   loadEntitlements
 } from "../core/entitlements.js";
@@ -16,7 +18,10 @@ function els() {
     status: document.getElementById("pricingStatus"),
     lifetimeBtn: document.getElementById("pricingLifetimeBtn"),
     patronBtn: document.getElementById("pricingPatronBtn"),
-    closeBtn: document.getElementById("pricingCloseBtn")
+    closeBtn: document.getElementById("pricingCloseBtn"),
+    giftForm: document.getElementById("pricingGiftForm"),
+    giftEmail: document.getElementById("pricingGiftEmail"),
+    giftBtn: document.getElementById("pricingGiftBtn")
   };
 }
 
@@ -33,6 +38,13 @@ export function hidePricingOverlay() {
   setStatus("");
 }
 
+function syncGiftForm() {
+  const { giftForm, giftBtn } = els();
+  const remaining = getGiftCredits();
+  if (giftForm) giftForm.hidden = remaining < 1;
+  if (giftBtn) giftBtn.disabled = remaining < 1;
+}
+
 export async function openPricingOverlay() {
   const { panel, lifetimeBtn, patronBtn } = els();
   if (!panel) return;
@@ -40,13 +52,16 @@ export async function openPricingOverlay() {
   await loadEntitlements();
   panel.hidden = false;
   setStatus("");
+  syncGiftForm();
 
   if (hasLifetimeAccess()) {
-    setStatus(
-      getIsPatron()
-        ? "You have lifetime access plus a gift license."
-        : "You have lifetime access."
-    );
+    if (getGiftCredits() > 0) {
+      setStatus("You have lifetime access and a gift license to give away.");
+    } else if (getIsPatron()) {
+      setStatus("You have lifetime access. Your gift license has been given.");
+    } else {
+      setStatus("You have lifetime access.");
+    }
   }
 
   if (lifetimeBtn) lifetimeBtn.disabled = hasLifetimeAccess();
@@ -94,6 +109,29 @@ export function initPricingOverlay() {
   patronBtn?.addEventListener("click", () => {
     void buy("patron");
   });
+  els().giftForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void giveGift();
+  });
+}
+
+async function giveGift() {
+  const { giftEmail } = els();
+  const email = giftEmail?.value?.trim() || "";
+  if (!email) {
+    setStatus("Enter the email of the person receiving the license.");
+    return;
+  }
+
+  setStatus("Giving the gift license…");
+  try {
+    await giveGiftLicense(email);
+    if (giftEmail) giftEmail.value = "";
+    syncGiftForm();
+    setStatus("Gift license given. That account now has lifetime access.");
+  } catch (err) {
+    setStatus(err?.message || "Could not give that license.");
+  }
 }
 
 export async function requireLifetimeAccess() {
