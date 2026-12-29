@@ -103,6 +103,14 @@ export function getWeeklyFlashState() {
   return readState();
 }
 
+export function clearWeeklyFlashState() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* ignore quota */
+  }
+}
+
 /** Home / overlay label: first batch vs rolling next 10. */
 export function getWeeklyFlashLabel(learnedCount = getLearnedWordsCount()) {
   if (!isLoggedIn()) return "First 10 words";
@@ -121,6 +129,33 @@ export function getWeeklyFlashLabel(learnedCount = getLearnedWordsCount()) {
  * @returns {{ strongs: string[], knownInSet: string[], setIndex: number, rotatedCount: number, complete: boolean, knownCount: number, cards: object[] }}
  */
 export function ensureWeeklyFlashSet() {
+  // Guests always start at the first 10 common words. The saved rotation
+  // belongs to the signed-in account and must not leak after logout.
+  if (!isLoggedIn()) {
+    const rankedReady = getTahotRankedFrequency().length > 0;
+    const strongs = rankedReady ? pickNextWeeklyStrongs(WEEKLY_SET_SIZE, []) : [];
+    const cards = strongs
+      .map((id) => {
+        const entry = entryFromStrongs(id);
+        if (!entry) return null;
+        return {
+          ...entry,
+          known: false
+        };
+      })
+      .filter(Boolean);
+    return {
+      strongs,
+      knownInSet: [],
+      setIndex: 1,
+      rotatedCount: 0,
+      cards,
+      ready: rankedReady,
+      complete: rankedReady && cards.length === 0,
+      knownCount: 0
+    };
+  }
+
   const prev = readState();
   const setIndex = Math.max(1, Number(prev?.setIndex) || 1);
   const rotatedCount = Math.max(0, Number(prev?.rotatedCount) || 0);

@@ -55,6 +55,7 @@ import {
   seedKnownWordsForLevel,
   countLearnedWords
 } from "./core/word-bank.js";
+import { clearWeeklyFlashState } from "./core/weekly-flashcards.js";
 import {
   loadReadingMap,
   clearReadingMapCache,
@@ -770,6 +771,7 @@ async function handleAuthChange(session) {
   } else {
     clearCloudSettings();
     clearWordBank();
+    clearWeeklyFlashState();
     clearReadingMapCache();
     clearProfileCache();
     clearEntitlements();
