@@ -46,6 +46,7 @@ import {
   hidePricingOverlay,
   initPricingOverlay,
   openPricingOverlay,
+  promptGiftAfterCheckout,
   requireLifetimeAccess,
   resumePendingCheckout
 } from "./ui/pricing-overlay.js";
@@ -1009,8 +1010,10 @@ async function bootstrap() {
     const clean = new URL(window.location.href);
     clean.searchParams.delete("checkout");
     window.history.replaceState(window.history.state, "", clean.pathname + clean.search + clean.hash);
-    if (unlocked) refreshHomeOverlay();
-    else await openPricingOverlay();
+    if (unlocked) {
+      refreshHomeOverlay();
+      await promptGiftAfterCheckout();
+    } else await openPricingOverlay();
   }
   await resumePendingCheckout();
 

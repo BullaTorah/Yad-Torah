@@ -90,7 +90,7 @@ function paint() {
       }
     }
     if (nextSetBtn) nextSetBtn.hidden = true;
-    if (keepBtn) keepBtn.textContent = "Close";
+    if (keepBtn) keepBtn.textContent = "Done";
     setStatus("");
     return;
   }
